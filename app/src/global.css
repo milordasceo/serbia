@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "uniwind";
+
+@import "heroui-native/styles";
+
+@source '../node_modules/heroui-native/lib';
+
+@layer theme {
+  :root {
+    @variant light {
+      --background: oklch(0.97 0.01 80);
+      --accent: oklch(0.55 0.13 55);
+      --accent-foreground: oklch(0.99 0.01 80);
+    }
+
+    @variant dark {
+      --background: oklch(0.17 0.02 70);
+      --surface: oklch(0.22 0.02 70);
+      --surface-secondary: oklch(0.25 0.02 70);
+      --accent: oklch(0.78 0.12 70);
+      --accent-foreground: oklch(0.18 0.03 70);
+      --muted: oklch(0.72 0.02 70);
+    }
+  }
+}

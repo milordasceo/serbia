@@ -1,0 +1,11 @@
+app/node_modules/
+app/.expo/
+app/android/
+app/ios/
+app/dist/
+dist/
+.grok/
+*.apk
+.DS_Store
+.env*.local
+.DS_Store

@@ -1,14 +1,16 @@
-import { Button, Card, Typography } from "heroui-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { JSX } from "react";
 import { useEffect } from "react";
 import { View } from "react-native";
 
+import { ArticleBlocks } from "@/components/ArticleBlocks";
 import { Screen } from "@/components/Screen";
 import { SourceBlock } from "@/components/SourceBlock";
+import { Button, Text } from "@/components/ui";
 import { countryById } from "@/content/country";
 import { articleById } from "@/content/guide";
 import { useNewItems } from "@/lib/new-items";
+import { space } from "@/theme";
 
 export default function ArticleScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,75 +26,33 @@ export default function ArticleScreen(): JSX.Element {
   if (!article) {
     return (
       <Screen>
-        <Button variant="ghost" size="sm" className="self-start" onPress={() => router.back()}>
-          <Button.Label>Назад</Button.Label>
-        </Button>
-        <Typography.Heading type="h2">Статья не найдена</Typography.Heading>
+        <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
+        <Text variant="title">Статья не найдена</Text>
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Button variant="ghost" size="sm" className="self-start" onPress={() => router.back()}>
-        <Button.Label>Назад</Button.Label>
-      </Button>
+      <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
 
-      <View className="gap-2">
-        <Typography.Paragraph type="body-xs" className="text-muted">
+      <View style={{ gap: space.sm }}>
+        <Text variant="caption" tone="faint">
           Обновлено {article.updated}
           {article.status === "check" ? " · сверить цифры" : ""}
-        </Typography.Paragraph>
-        <Typography.Heading type="h1">{article.title}</Typography.Heading>
-        <Typography.Paragraph className="text-muted">{article.teaser}</Typography.Paragraph>
+        </Text>
+        <Text variant="display">{article.title}</Text>
+        <Text tone="muted">{article.teaser}</Text>
       </View>
 
-      {article.warning ? (
-        <Card variant="tertiary" className="p-4">
-          <Card.Body>
-            <Card.Title>Важно</Card.Title>
-            <Card.Description>{article.warning}</Card.Description>
-          </Card.Body>
-        </Card>
-      ) : null}
-
-      {article.blocks.map((block, index) => {
-        if (block.type === "p") {
-          return (
-            <Typography.Paragraph key={index}>{block.text}</Typography.Paragraph>
-          );
-        }
-
-        if (block.type === "steps") {
-          return (
-            <View key={index} className="gap-3">
-              {block.items.map((item, step) => (
-                <View key={item} className="flex-row gap-3">
-                  <Typography.Heading type="h5" className="text-accent w-6">
-                    {step + 1}
-                  </Typography.Heading>
-                  <Typography.Paragraph className="flex-1">{item}</Typography.Paragraph>
-                </View>
-              ))}
-            </View>
-          );
-        }
-
-        return (
-          <View key={index} className="gap-2">
-            {block.items.map((item) => (
-              <Typography.Paragraph key={item}>• {item}</Typography.Paragraph>
-            ))}
-          </View>
-        );
-      })}
+      <ArticleBlocks article={article} />
 
       <SourceBlock title="Гайд Олега" sources={article.sources} />
       {article.official ? <SourceBlock title="Официально" sources={article.official} /> : null}
 
-      <Typography.Paragraph type="body-xs" className="text-muted">
+      <Text variant="caption" tone="faint">
         Это сжатая памятка, не юридическая консультация. Полный текст — в гайде Олега по ссылке.
-      </Typography.Paragraph>
+      </Text>
     </Screen>
   );
 }

@@ -1,87 +1,127 @@
-import Constants from "expo-constants";
-import * as Updates from "expo-updates";
-import { Typography } from "heroui-native";
+import { Link, useRouter } from "expo-router";
 import type { JSX } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { ArticleCard } from "@/components/ArticleCard";
 import { Screen } from "@/components/Screen";
-import { countryById } from "@/content/country";
-import { ARTICLES, PHASES, articleById } from "@/content/guide";
-import { useNewItems } from "@/lib/new-items";
+import { Button, Card, Text } from "@/components/ui";
+import { STAGES } from "@/content/quest";
+import type { ViewerId } from "@/content/ids";
+import {
+  APP_NAME,
+  ROUTE_LABEL,
+  daysToDepart,
+  familyBlocker,
+  familyStatus,
+  homeFocus,
+  openStage,
+  stageNumber,
+  stepCursor,
+  whyShortOf,
+} from "@/lib/marathon";
+import { useMarathon } from "@/lib/marathon-store";
+import { color, radius, space } from "@/theme";
 
-const START = ["first-days", "beli-karton", "pack"] as const;
-const COUNTRY_START = ["molim", "vs-russia"] as const;
-
-function versionLabel(): string {
-  const version = Constants.expoConfig?.version ?? "1.0.0";
-  if (__DEV__ || !Updates.isEnabled) return `${version} · dev`;
-  const ota = Updates.updateId ? Updates.updateId.slice(0, 8) : "база";
-  return `${version} · ${ota}`;
-}
+const INITIAL: Record<ViewerId, string> = { dad: "П", lena: "Л", ivan: "И", guest: "Г" };
 
 export default function HomeTab(): JSX.Element {
-  const start = START.map((id) => articleById(id)).filter(Boolean);
-  const country = COUNTRY_START.map((id) => countryById(id)).filter(Boolean);
-  const { newList, isNew } = useNewItems();
+  const router = useRouter();
+  const { progress } = useMarathon();
+  const viewer = progress.session ?? progress.profile;
+  const stage = openStage(progress, viewer);
+  const stageMeta = STAGES.find((item) => item.id === stage);
+  const { current, next } = homeFocus(viewer, progress);
+  const family = familyStatus(progress);
+  const days = daysToDepart(progress);
+  const blocker = familyBlocker(progress);
+  const cursor = current ? stepCursor(viewer, progress, current) : null;
 
   return (
     <Screen>
-      <View className="gap-2 pt-2">
-        <Typography.Paragraph type="body-xs" className="text-muted tracking-widest">
-          СЕМЬЯ · СЕРБИЯ
-        </Typography.Paragraph>
-        <Typography.Heading type="h1">Мини-гайд</Typography.Heading>
-        <Typography.Paragraph className="text-muted">
-          Коротко из гайда Олега. Цифры и сроки всегда сверяй по ссылке — закон меняется.
-        </Typography.Paragraph>
-        <Typography.Paragraph type="body-xs" className="text-muted">
-          Версия {versionLabel()}
-        </Typography.Paragraph>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.md }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text variant="caption" tone="faint">
+            {APP_NAME}
+          </Text>
+          <Text variant="display">{ROUTE_LABEL}</Text>
+          <Text variant="caption" tone="muted">
+            {stageMeta?.label ?? "Сборы"}
+            {cursor ? ` · шаг ${cursor.n} из ${cursor.m}` : ""}
+          </Text>
+          {days !== null ? (
+            <Text variant="caption" tone="muted">
+              до вылета {days} дн.
+            </Text>
+          ) : null}
+        </View>
+        <Link href="/profile" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Профиль"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: radius.full,
+              borderWidth: 1,
+              borderColor: color.border,
+              backgroundColor: color.card,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text variant="heading">{INITIAL[viewer] ?? "•"}</Text>
+          </Pressable>
+        </Link>
       </View>
 
-      {newList.length > 0 ? (
-        <View className="gap-3">
-          <Typography.Heading type="h3">Новое</Typography.Heading>
-          <Typography.Paragraph type="body-sm" className="text-muted">
-            Появилось после прошлого просмотра. Открой карточку — метка снимется.
-          </Typography.Paragraph>
-          {newList.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </View>
+      {current ? (
+        <Animated.View entering={FadeInDown.duration(280)} style={{ gap: space.md }}>
+          <Card>
+            <Text variant="caption" tone="faint">
+              {STAGES.find((item) => item.id === current.phase)?.label}
+            </Text>
+            <Text variant="title">{current.title}</Text>
+            <Text>{whyShortOf(current)}</Text>
+            <Link href={`/step/${current.id}`} asChild>
+              <Button label="Открыть" />
+            </Link>
+          </Card>
+        </Animated.View>
+      ) : (
+        <Card>
+          <Text variant="title">Пак Сербия на этом профиле пройден</Text>
+          <Link href="/profile" asChild>
+            <Button label="Достижения" variant="secondary" />
+          </Link>
+        </Card>
+      )}
+
+      {next ? (
+        <Text tone="muted">Дальше: {next.title}</Text>
       ) : null}
 
-      <View className="gap-3">
-        <Typography.Heading type="h3">С чего начать</Typography.Heading>
-        {start.map((article) => article && <ArticleCard key={article.id} article={article} />)}
-      </View>
+      {blocker ? (
+        <Text tone="danger">{blocker}</Text>
+      ) : null}
 
-      <View className="gap-3">
-        <Typography.Heading type="h3">О стране</Typography.Heading>
-        {country.map((article) => article && <ArticleCard key={article.id} article={article} />)}
-      </View>
-
-      <View className="gap-3">
-        <Typography.Heading type="h3">Карта</Typography.Heading>
-        {PHASES.map((phase) => {
-          const items = ARTICLES.filter((item) => item.phase === phase.id);
-          const fresh = items.filter(isNew).length;
-          return (
-            <View key={phase.id} className="flex-row items-baseline justify-between py-1">
-              <View className="gap-0.5">
-                <Typography.Heading type="h5">{phase.label}</Typography.Heading>
-                <Typography.Paragraph type="body-sm" className="text-muted">
-                  {phase.hint}
-                </Typography.Paragraph>
-              </View>
-              <Typography.Paragraph type="body-sm" className={fresh ? "text-accent" : "text-muted"}>
-                {fresh ? `${fresh} новых` : `${items.length}`}
-              </Typography.Paragraph>
-            </View>
-          );
-        })}
-      </View>
+      {family.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          {family
+            .filter((row) => !row.you)
+            .map((row) => (
+              <Pressable
+                key={row.id}
+                accessibilityRole="button"
+                onPress={() => router.push(`/member/${row.id}`)}
+              >
+                <Text tone="muted">
+                  {row.label} · {row.stageLabel}
+                  {row.nextStep ? ` · ${row.nextStep.title}` : ""}
+                </Text>
+              </Pressable>
+            ))}
+        </View>
+      ) : null}
     </Screen>
   );
 }

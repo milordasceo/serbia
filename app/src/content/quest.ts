@@ -1,0 +1,158 @@
+import {
+  COUNTRY_ID,
+  PACK_ID,
+  VIEWERS,
+  type PersonRole,
+  type StageId,
+  type CityId,
+  type ViewerId,
+  type VnzhBasis,
+  type VnzhStatus,
+} from "./ids";
+import type { Effort, OfficialLink, QuestAction } from "./how";
+import { RAW_STEPS } from "./serbia-steps";
+
+export type BossKind = "file" | "grant";
+export type { Effort, OfficialLink, QuestAction };
+
+export type Quest = {
+  id: string;
+  title: string;
+  whyShort: string;
+  why: string;
+  whyLong: string;
+  where?: string;
+  detail?: string;
+  phase: StageId;
+  person: PersonRole;
+  articleId?: string;
+  dependsOn: string[];
+  actions: QuestAction[];
+  steps: string[];
+  extraTips: string[];
+  officialLinks: OfficialLink[];
+  effort: Effort;
+  costHint?: string;
+  blocksVnzh?: boolean;
+  milestoneId?: string;
+  boss?: BossKind;
+};
+
+export const PACK = {
+  countryId: COUNTRY_ID,
+  packId: PACK_ID,
+};
+
+/** Guide articles → marathon phase. Country cards are not in this map. */
+export const ARTICLE_PHASE: Record<string, StageId> = {
+  pack: "before",
+  visarun: "before",
+  "first-days": "arrival",
+  "beli-karton": "arrival",
+  rent: "arrival",
+  banks: "arrival",
+  vnzh: "residence",
+  "vnzh-ip": "residence",
+  family: "residence",
+  insurance: "residence",
+  daily: "life",
+  "school-life": "life",
+  "shops-cash": "life",
+};
+
+/** Cannot file VNZh until photos, karton on the same address, and the packet are done. */
+export const FILE_REQUIRED = [
+  "photo-dad",
+  "photo-ivan",
+  "beli",
+  "family-ivan",
+  "insure",
+  "statement",
+  "basis",
+  "ip-open",
+  "euprava",
+] as const;
+
+export const PEOPLE: { id: ViewerId; label: string; hint: string }[] = [
+  { id: "dad", label: "Папа", hint: "Документы, деньги, ВНЖ" },
+  { id: "lena", label: "Лена", hint: "Быт, жильё, школа" },
+  { id: "ivan", label: "Иван", hint: "Школа и язык" },
+];
+
+export const PERSON_LABEL: Record<PersonRole | "guest", string> = {
+  dad: "Папа",
+  lena: "Лена",
+  ivan: "Иван",
+  family: "Семья",
+  pair: "Папа и Лена",
+  guest: "Гость",
+};
+
+export const STAGES: { id: StageId; label: string; hint: string }[] = [
+  { id: "before", label: "Сборы", hint: "До вылета" },
+  { id: "arrival", label: "Прилёт", hint: "Первые сутки" },
+  { id: "residence", label: "ВНЖ", hint: "главный узел — ВНЖ" },
+  { id: "life", label: "Основаться", hint: "Когда заявление приняли" },
+];
+
+export const CITY_OPTIONS: { id: CityId; label: string }[] = [
+  { id: "belgrade", label: "Белград" },
+  { id: "novi-sad", label: "Нови-Сад" },
+  { id: "other", label: "Другой" },
+];
+
+export const BASIS_OPTIONS: { id: VnzhBasis; label: string }[] = [
+  { id: "ip", label: "ИП" },
+  { id: "family", label: "Семья" },
+  { id: "other", label: "Другое" },
+];
+
+export const VNZH_STATUSES: { id: VnzhStatus; label: string }[] = [
+  { id: "collecting", label: "Собираем" },
+  { id: "booked", label: "Записались" },
+  { id: "submitted", label: "Подали" },
+  { id: "waiting", label: "Ждём" },
+  { id: "granted", label: "Одобрили" },
+  { id: "card", label: "Карточка" },
+];
+
+export const QUESTS: Quest[] = RAW_STEPS.map((raw) => ({
+  id: raw.id,
+  title: raw.title,
+  whyShort: raw.whyShort,
+  why: raw.whyShort,
+  whyLong: raw.whyLong,
+  phase: raw.phase as StageId,
+  person: raw.person as PersonRole,
+  articleId: raw.articleId,
+  dependsOn: [...raw.dependsOn],
+  actions: raw.actions.map((item) => ({ ...item })),
+  steps: raw.actions.map((item) => item.label),
+  extraTips: [...raw.extraTips],
+  officialLinks: [...(raw.officialLinks ?? [])],
+  effort: raw.effort as Effort,
+  costHint: raw.costHint,
+  blocksVnzh: raw.blocksVnzh,
+  milestoneId: raw.milestoneId,
+  boss: raw.boss as BossKind | undefined,
+}));
+
+for (const quest of QUESTS) {
+  Object.freeze(quest.dependsOn);
+  Object.freeze(quest.steps);
+  Object.freeze(quest.actions);
+  Object.freeze(quest.extraTips);
+  Object.freeze(quest.officialLinks);
+  Object.freeze(quest);
+}
+Object.freeze(QUESTS);
+
+export function questById(id: string): Quest | undefined {
+  return QUESTS.find((item) => item.id === id);
+}
+
+export function personById(id: ViewerId) {
+  return PEOPLE.find((item) => item.id === id) ?? PEOPLE[0];
+}
+
+export { VIEWERS };

@@ -1,13 +1,14 @@
-import { SearchField, Typography } from "heroui-native";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { ArticleCard } from "@/components/ArticleCard";
 import { Screen } from "@/components/Screen";
+import { Field, Text } from "@/components/ui";
 import { searchCountry } from "@/content/country";
 import { searchArticles } from "@/content/guide";
 import { useNewItems } from "@/lib/new-items";
+import { space } from "@/theme";
 
 export default function SearchTab(): JSX.Element {
   const [query, setQuery] = useState("");
@@ -19,17 +20,11 @@ export default function SearchTab(): JSX.Element {
 
   return (
     <Screen>
-      <Typography.Heading type="h1">Поиск</Typography.Heading>
-      <SearchField value={query} onChange={setQuery}>
-        <SearchField.Group>
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder="Картон, банк, ВНЖ…" />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
-      <View className="gap-3">
+      <Text variant="display">Поиск</Text>
+      <Field value={query} onChangeText={setQuery} placeholder="Картон, банк, ВНЖ…" />
+      <View style={{ gap: space.md }}>
         {results.length === 0 ? (
-          <Typography.Paragraph className="text-muted">Ничего не нашли.</Typography.Paragraph>
+          <Text tone="muted">Ничего не нашли.</Text>
         ) : (
           results.map((article) => <ArticleCard key={article.id} article={article} />)
         )}

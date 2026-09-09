@@ -1,4 +1,3 @@
-import { Tabs, Typography } from "heroui-native";
 import type { JSX } from "react";
 import { useRef, useState } from "react";
 import {
@@ -11,8 +10,10 @@ import {
 
 import { ArticleCard } from "@/components/ArticleCard";
 import { Screen } from "@/components/Screen";
+import { Chip, Text } from "@/components/ui";
 import { COUNTRY_TOPICS, countryByTopic, type CountryTopic } from "@/content/country";
 import { useNewItems } from "@/lib/new-items";
+import { space } from "@/theme";
 
 export default function CountryTab(): JSX.Element {
   const { width } = useWindowDimensions();
@@ -34,39 +35,24 @@ export default function CountryTab(): JSX.Element {
 
   return (
     <Screen scroll={false}>
-      <View className="flex-1 px-5 pt-2">
-        <Typography.Heading type="h1" className="mb-1">
-          О стране
-        </Typography.Heading>
-        <Typography.Paragraph type="body-sm" className="text-muted mb-4">
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8 }}>
+        <Text variant="display">О стране</Text>
+        <Text tone="muted" style={{ marginBottom: space.lg, marginTop: 4 }}>
           Непривычное для России. Свайп по разделам.
-        </Typography.Paragraph>
-
-        <Tabs
-          value={topic}
-          onValueChange={(value) => {
-            const index = COUNTRY_TOPICS.findIndex((item) => item.id === value);
-            if (index >= 0) goTo(value as CountryTopic, index);
-          }}
-          variant="secondary"
-        >
-          <Tabs.List>
-            <Tabs.ScrollView>
-              <Tabs.Indicator />
-              {COUNTRY_TOPICS.map((item) => {
-                const fresh = countryByTopic(item.id).filter(isNew).length;
-                return (
-                  <Tabs.Trigger key={item.id} value={item.id}>
-                    <Tabs.Label>
-                      {fresh ? `${item.label} · ${fresh}` : item.label}
-                    </Tabs.Label>
-                  </Tabs.Trigger>
-                );
-              })}
-            </Tabs.ScrollView>
-          </Tabs.List>
-        </Tabs>
-
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {COUNTRY_TOPICS.map((item, index) => {
+            const fresh = countryByTopic(item.id).filter(isNew).length;
+            return (
+              <Chip
+                key={item.id}
+                label={fresh ? `${item.label} · ${fresh}` : item.label}
+                active={topic === item.id}
+                onPress={() => goTo(item.id, index)}
+              />
+            );
+          })}
+        </ScrollView>
         <ScrollView
           ref={pager}
           horizontal
@@ -75,13 +61,13 @@ export default function CountryTab(): JSX.Element {
           showsHorizontalScrollIndicator={false}
           onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
           onMomentumScrollEnd={onScrollEnd}
-          className="flex-1 mt-4"
+          style={{ flex: 1, marginTop: space.lg }}
         >
           {COUNTRY_TOPICS.map((item) => (
             <ScrollView
               key={item.id}
               style={{ width: pageWidth }}
-              contentContainerClassName="gap-3 pb-8 pr-3"
+              contentContainerStyle={{ gap: space.md, paddingBottom: 32, paddingRight: 12 }}
             >
               {countryByTopic(item.id).map((article) => (
                 <ArticleCard key={article.id} article={article} />

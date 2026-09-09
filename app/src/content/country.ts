@@ -1,4 +1,4 @@
-import type { Article } from "@/content/guide";
+import type { Article } from "./guide";
 
 export type CountryTopic = "know" | "belgrade" | "compare";
 

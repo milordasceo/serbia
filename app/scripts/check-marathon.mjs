@@ -1,0 +1,211 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = (...parts) => path.join(app, "src", ...parts);
+const read = (...parts) => fs.readFileSync(src(...parts), "utf8");
+
+test("plan.md exists with было / станет / files / not-touch", () => {
+  const plan = fs.readFileSync(path.join(app, "plan.md"), "utf8");
+  assert.match(plan, /## Было/);
+  assert.match(plan, /## Станет/);
+  assert.match(plan, /## Какие файлы/);
+  assert.match(plan, /## Что не трогаешь/);
+});
+
+test("content-plan and content-audit exist with required sections", () => {
+  const plan = fs.readFileSync(path.join(app, "content-plan.md"), "utf8");
+  const audit = fs.readFileSync(path.join(app, "content-audit.md"), "utf8");
+  assert.match(plan, /Сферы/);
+  assert.match(plan, /Переписать/);
+  assert.match(plan, /Факты сверить/);
+  assert.match(plan, /welcometoserbia.gov.rs/);
+  assert.match(audit, /Числа/);
+  assert.match(audit, /whyLong короче порога/);
+  assert.match(audit, /Без actions/);
+  assert.match(audit, /Дубли title/);
+  assert.match(audit, /Иван \+ юридические слова/);
+});
+
+test("existing screens are still in the tree", () => {
+  for (const file of [
+    ["app", "(tabs)", "_layout.tsx"],
+    ["app", "(tabs)", "index.tsx"],
+    ["app", "(tabs)", "guide.tsx"],
+    ["app", "(tabs)", "country.tsx"],
+    ["app", "(tabs)", "search.tsx"],
+    ["app", "(tabs)", "path.tsx"],
+    ["app", "(tabs)", "family.tsx"],
+    ["app", "(tabs)", "backpack.tsx"],
+    ["app", "login.tsx"],
+    ["app", "onboard.tsx"],
+    ["app", "profile.tsx"],
+    ["app", "vnzh.tsx"],
+    ["app", "article", "[id].tsx"],
+    ["app", "step", "[id].tsx"],
+    ["app", "more", "[id].tsx"],
+    ["app", "member", "[id].tsx"],
+    ["content", "guide.ts"],
+    ["content", "country.ts"],
+    ["content", "facts.ts"],
+    ["components", "BootScreen.tsx"],
+  ]) {
+    assert.ok(fs.existsSync(src(...file)), file.join("/"));
+  }
+});
+
+test("tabs are four Relocant items", () => {
+  const tabs = read("app", "(tabs)", "_layout.tsx");
+  assert.match(tabs, /title: "Дом"/);
+  assert.match(tabs, /title: "Маршрут"/);
+  assert.match(tabs, /title: "Семья"/);
+  assert.match(tabs, /title: "Рюкзак"/);
+  assert.equal(tabs.includes('title: "Главное"'), false);
+  assert.equal(tabs.includes('title: "Гайд"'), false);
+  assert.match(tabs, /isNew/);
+  assert.match(tabs, /tabBarBadge/);
+  const root = read("app", "_layout.tsx");
+  assert.match(root, /name="login"/);
+  assert.match(root, /name="onboard"/);
+  assert.match(root, /name="profile"/);
+  assert.match(root, /applyUpdateIfAny/);
+  assert.match(root, /fetchUpdateIfAny/);
+  assert.match(root, /BootScreen/);
+  assert.match(root, /pickFact/);
+  assert.match(root, /onContinue/);
+  assert.match(root, /useState\(\(\) => pickFact\(\)\)/);
+  assert.equal(root.includes("setInterval"), false);
+  assert.equal(root.includes("reloadAsync"), false);
+  const boot = read("components", "BootScreen.tsx");
+  assert.match(boot, /Продолжить/);
+  assert.equal(boot.includes("setInterval"), false);
+  assert.equal(boot.includes("setTimeout"), false);
+  assert.equal(boot.includes("FlatList"), false);
+  assert.equal(boot.includes("PagerView"), false);
+  const apply = read("lib", "apply-update.ts");
+  assert.match(apply, /export async function fetchUpdateIfAny/);
+  assert.match(apply, /Does not reload/);
+  const facts = read("content", "facts.ts");
+  assert.match(facts, /export const SERBIA_FACTS/);
+  assert.match(facts, /export function pickFact/);
+});
+
+test("home is one current tile with Открыть, not a feed", () => {
+  const home = read("app", "(tabs)", "index.tsx");
+  assert.match(home, /APP_NAME|Relocant/);
+  assert.match(home, /ROUTE_LABEL|Россия → Сербия/);
+  assert.match(home, /homeFocus/);
+  assert.match(home, /Открыть/);
+  assert.match(home, /Дальше:/);
+  assert.match(home, /Пак Сербия на этом профиле пройден/);
+  assert.equal(home.includes("setProfile"), false);
+  assert.equal(home.includes("Закрыть шаг"), false);
+  assert.equal(home.includes("Готово"), false);
+  assert.equal(home.includes("setCity"), false);
+  assert.equal(home.includes("CITY_OPTIONS"), false);
+  assert.equal(home.includes("todayFor"), false);
+});
+
+test("step screen has whyShort, Готово, skip, Подробнее; no article card or three headings", () => {
+  const step = read("app", "step", "[id].tsx");
+  assert.match(step, /whyShortOf/);
+  assert.match(step, /canActOnStep/);
+  assert.match(step, /showBasisPicker/);
+  assert.match(step, /Готово/);
+  assert.match(step, /Не относится ко мне/);
+  assert.match(step, /Подробнее/);
+  assert.match(step, /completeAndFlush/);
+  assert.equal(step.includes("ArticleCard"), false);
+  assert.equal(step.includes("Зачем"), false);
+  assert.equal(step.includes("Куда"), false);
+  assert.equal(step.includes(">Как<") || step.includes("heading\">Как"), false);
+  const more = read("app", "more", "[id].tsx");
+  assert.match(more, /whyLongOf/);
+  assert.match(more, /extraTips/);
+  assert.match(more, /не юридическая консультация/);
+  assert.equal(more.includes("Готово"), false);
+  assert.equal(more.includes("{!isHead ?"), false);
+  assert.match(more, /isHead \? \(/);
+});
+
+test("route is a road with four stage labels; no percent-bar recipe; no после подачи", () => {
+  const pathTab = read("app", "(tabs)", "path.tsx");
+  const quests = read("content", "quest.ts");
+  assert.match(pathTab, /Маршрут/);
+  assert.match(pathTab, /pathFor/);
+  assert.match(pathTab, /главный узел — ВНЖ/);
+  assert.match(pathTab, /пока недоступно/);
+  assert.match(pathTab, /Сначала:/);
+  assert.equal(pathTab.includes("после подачи"), false);
+  assert.equal(pathTab.includes("узел этого этапа"), false);
+  assert.equal(pathTab.includes("width: `${Math.round(fill * 100)}%`"), false);
+  assert.match(quests, /label: "Сборы"/);
+  assert.match(quests, /label: "Прилёт"/);
+  assert.match(quests, /label: "ВНЖ"/);
+  assert.match(quests, /label: "Основаться"/);
+});
+
+test("family subtitle is allowed; guest empty; no impersonation Готово", () => {
+  const family = read("app", "(tabs)", "family.tsx");
+  const member = read("app", "member", "[id].tsx");
+  assert.match(family, /Кто едет с вами и где они сейчас/);
+  assert.equal(family.includes("чужой экран открыть нельзя"), false);
+  assert.equal(family.includes("setProfile"), false);
+  assert.equal(family.includes("Готово"), false);
+  assert.equal(member.includes("Готово"), false);
+  assert.match(family, /Позже можно пригласить/);
+});
+
+test("backpack still reaches articles and uses the новое badge helper", () => {
+  const backpack = read("app", "(tabs)", "backpack.tsx");
+  const card = read("components", "ArticleCard.tsx");
+  assert.match(backpack, /articlesByPhase/);
+  assert.match(backpack, /ArticleCard/);
+  assert.match(backpack, /isNew/);
+  assert.match(card, /Новое/);
+});
+
+test("login, onboard, profile live locally", () => {
+  const login = read("app", "login.tsx");
+  const onboard = read("app", "onboard.tsx");
+  const profile = read("app", "profile.tsx");
+  const engine = read("lib", "marathon.ts");
+  const ids = read("content", "ids.ts");
+  assert.match(login, /papa/);
+  assert.match(login, /serbia/);
+  assert.match(onboard, /Вы едете в Сербию/);
+  assert.match(onboard, /Едете с семьёй/);
+  assert.match(profile, /Выйти/);
+  assert.match(profile, /CITY_OPTIONS/);
+  assert.match(profile, /srb.guide/);
+  assert.match(engine, /guest/);
+  assert.match(engine, /skipStep/);
+  assert.match(ids, /PackId = "serbia"/);
+});
+
+test("guide facts about apostille, translator, criminal record still stand", () => {
+  const guide = read("content", "guide.ts");
+  assert.ok(guide.includes("Апостиль на российские, украинские и белорусские документы для Сербии не нужен."));
+  assert.ok(guide.includes("Переводы на сербский делаются только у судебного переводчика в Сербии."));
+  assert.ok(guide.includes("Справка о несудимости из другой страны для ВНЖ не нужна."));
+});
+
+test("forbidden chrome is absent from product UI", () => {
+  const files = [
+    read("app", "(tabs)", "index.tsx"),
+    read("app", "(tabs)", "path.tsx"),
+    read("app", "(tabs)", "family.tsx"),
+    read("app", "step", "[id].tsx"),
+    read("app", "login.tsx"),
+  ].join("\n");
+  assert.equal(files.includes("мини-гайд"), false);
+  assert.equal(files.toLowerCase().includes("семья · сербия"), false);
+  assert.equal(files.includes("чужой экран открыть нельзя"), false);
+  assert.equal(files.includes("узел этого этапа"), false);
+  assert.equal(files.includes("Закрыть шаг"), false);
+  assert.equal(files.includes("лутбокс"), false);
+  assert.equal(files.includes("стрик"), false);
+});

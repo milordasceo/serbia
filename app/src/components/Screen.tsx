@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { color, space } from "@/theme";
 
 type Props = {
   children: ReactNode;
@@ -10,21 +12,31 @@ type Props = {
 export function Screen({ children, scroll = true }: Props) {
   if (!scroll) {
     return (
-      <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={["top"]}>
         {children}
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-5 pb-10 pt-2"
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={["top"]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View className="gap-5">{children}</View>
-      </ScrollView>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: 40,
+            paddingTop: 8,
+            gap: space.xl,
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={{ gap: space.xl }}>{children}</View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -1,8 +1,9 @@
-import { Button, Typography } from "heroui-native";
 import { View } from "react-native";
 
+import { Button, Text } from "@/components/ui";
 import type { Source } from "@/content/guide";
 import { openUrl } from "@/lib/open-url";
+import { space } from "@/theme";
 
 type Props = {
   title: string;
@@ -11,16 +12,20 @@ type Props = {
 
 export function SourceBlock({ title, sources }: Props) {
   return (
-    <View className="gap-2">
-      <Typography.Heading type="h5">{title}</Typography.Heading>
+    <View style={{ gap: space.sm }}>
+      <Text variant="heading">{title}</Text>
       {sources.map((source) => (
-        <View key={source.url} className="gap-1">
-          <Button variant="ghost" size="sm" className="self-start" onPress={() => openUrl(source.url)}>
-            <Button.Label>{source.label}</Button.Label>
-          </Button>
-          <Typography.Paragraph type="body-xs" className="text-muted px-1">
+        <View key={source.url} style={{ gap: 2 }}>
+          <Button
+            label={source.label}
+            variant="ghost"
+            size="sm"
+            onPress={() => openUrl(source.url)}
+            style={{ alignSelf: "flex-start" }}
+          />
+          <Text variant="caption" tone="faint">
             {source.date}
-          </Typography.Paragraph>
+          </Text>
         </View>
       ))}
     </View>

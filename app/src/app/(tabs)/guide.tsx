@@ -1,4 +1,3 @@
-import { Tabs, Typography } from "heroui-native";
 import type { JSX } from "react";
 import { useRef, useState } from "react";
 import {
@@ -11,8 +10,10 @@ import {
 
 import { ArticleCard } from "@/components/ArticleCard";
 import { Screen } from "@/components/Screen";
+import { Chip, Text } from "@/components/ui";
 import { PHASES, articlesByPhase, type Phase } from "@/content/guide";
 import { useNewItems } from "@/lib/new-items";
+import { space } from "@/theme";
 
 export default function GuideTab(): JSX.Element {
   const { width } = useWindowDimensions();
@@ -34,36 +35,23 @@ export default function GuideTab(): JSX.Element {
 
   return (
     <Screen scroll={false}>
-      <View className="flex-1 px-5 pt-2">
-        <Typography.Heading type="h1" className="mb-4">
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8 }}>
+        <Text variant="display" style={{ marginBottom: space.lg }}>
           Гайд
-        </Typography.Heading>
-
-        <Tabs
-          value={phase}
-          onValueChange={(value) => {
-            const index = PHASES.findIndex((item) => item.id === value);
-            if (index >= 0) goTo(value as Phase, index);
-          }}
-          variant="secondary"
-        >
-          <Tabs.List>
-            <Tabs.ScrollView>
-              <Tabs.Indicator />
-              {PHASES.map((item) => {
-                const fresh = articlesByPhase(item.id).filter(isNew).length;
-                return (
-                  <Tabs.Trigger key={item.id} value={item.id}>
-                    <Tabs.Label>
-                      {fresh ? `${item.label} · ${fresh}` : item.label}
-                    </Tabs.Label>
-                  </Tabs.Trigger>
-                );
-              })}
-            </Tabs.ScrollView>
-          </Tabs.List>
-        </Tabs>
-
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {PHASES.map((item, index) => {
+            const fresh = articlesByPhase(item.id).filter(isNew).length;
+            return (
+              <Chip
+                key={item.id}
+                label={fresh ? `${item.label} · ${fresh}` : item.label}
+                active={phase === item.id}
+                onPress={() => goTo(item.id, index)}
+              />
+            );
+          })}
+        </ScrollView>
         <ScrollView
           ref={pager}
           horizontal
@@ -72,13 +60,13 @@ export default function GuideTab(): JSX.Element {
           showsHorizontalScrollIndicator={false}
           onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
           onMomentumScrollEnd={onScrollEnd}
-          className="flex-1 mt-4"
+          style={{ flex: 1, marginTop: space.lg }}
         >
           {PHASES.map((item) => (
             <ScrollView
               key={item.id}
               style={{ width: pageWidth }}
-              contentContainerClassName="gap-3 pb-8 pr-3"
+              contentContainerStyle={{ gap: space.md, paddingBottom: 32, paddingRight: 12 }}
             >
               {articlesByPhase(item.id).map((article) => (
                 <ArticleCard key={article.id} article={article} />

@@ -29,6 +29,7 @@ import {
   acceptProof,
   setDepartAt,
   setPassportUntil,
+  startAtFirst,
   setQuestNote,
   setQuestStatus,
   skipStep,
@@ -95,10 +96,11 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const loaded = await readProgress();
       if (loaded) {
+        const fresh = startAtFirst(loaded);
         const next =
-          loaded.session && !loaded.onboarded
-            ? finishOnboarding(loaded, loaded.session !== "guest")
-            : loaded;
+          fresh.session && !fresh.onboarded
+            ? finishOnboarding(fresh, fresh.session !== "guest")
+            : fresh;
         setProgress(next);
         if (next !== loaded) void writeProgress(next);
         return;

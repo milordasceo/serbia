@@ -7,6 +7,7 @@ import { Image, Linking, Pressable, TextInput, View } from "react-native";
 import { Screen } from "@/components/Screen";
 import { Button, Chip, Group, StageRail, Text } from "@/components/ui";
 import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
+import { askPhoto } from "@/lib/ask-model";
 import { applyUpdateIfAny } from "@/lib/apply-update";
 import {
   actionsOf,
@@ -150,7 +151,7 @@ export default function StepScreen(): JSX.Element {
   const router = useRouter();
   const key = typeof id === "string" ? id : "";
   const found = questById(key);
-  const { progress, setBasis, setDepart, setPassportUntil, closeWithProof } = useMarathon();
+  const { progress, setBasis, setDepart, setPassportUntil, closeWithProof, completeAndFlush } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<string | null>(null);
@@ -188,7 +189,7 @@ export default function StepScreen(): JSX.Element {
   const whole = counts(progress);
   const hint = factHint(step, progress);
   const script = isScriptStep(step);
-  const canHand = Boolean(shot) && depsOk && (!script || ready);
+  const canHand = depsOk && (script ? ready : Boolean(shot));
 
   async function attach() {
     setVerdict(null);
@@ -207,19 +208,32 @@ export default function StepScreen(): JSX.Element {
     if (busy || !canHand || !own) return;
     setBusy(true);
     let closed = false;
+    let told: string | null = null;
     try {
-      closed = await closeWithProof(step, {
-        note: `Фото приложено: ${step.id}`,
-        model: "photo",
-        reason: "Фото на месте.",
-      });
+      if (script) {
+        closed = await completeAndFlush(step);
+        if (!closed) told = "Дата или основание ещё не сходятся.";
+      } else {
+        const image = await FileSystem.readAsStringAsync(shot ?? "", { encoding: "base64" });
+        const answer = await askPhoto({ title: step.title, why: whyShortOf(step), actions }, image);
+        told = answer.reason;
+        if (answer.ok) {
+          closed = await closeWithProof(step, {
+            note: `Модель смотрела фото: ${step.id}`,
+            model: answer.model,
+            reason: answer.reason,
+          });
+          if (!closed) told = "Шаг не закрыт.";
+        }
+      }
       if (closed) await applyUpdateIfAny();
-    } catch {
+    } catch (error) {
       closed = false;
+      told = error instanceof Error ? error.message : "Модель не ответила.";
     }
     setBusy(false);
     if (!closed) {
-      setVerdict("Шаг ещё не сдан. Проверьте поле и фото.");
+      setVerdict(told ?? "Шаг не закрыт.");
       return;
     }
     router.replace("/");
@@ -232,7 +246,7 @@ export default function StepScreen(): JSX.Element {
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" tone="faint">
-          {stageLabel} · {cursor.n} из {cursor.m} · Весь путь {whole.done} из {whole.total}
+          {stageLabel}, шаг {cursor.n} из {cursor.m}
         </Text>
         <Text variant="display">{step.title}</Text>
         <Text>{whyShortOf(step)}</Text>
@@ -247,29 +261,8 @@ export default function StepScreen(): JSX.Element {
               {index + 1}. {line}
             </Text>
           ))}
-        </Group>
-      ) : null}
-
-      {own && depsOk && (brief.time || brief.mistake || brief.done) ? (
-        <Group>
-          {brief.time ? (
-            <View style={{ gap: 2 }}>
-              <Text variant="caption" tone="faint">Время</Text>
-              <Text>{brief.time}</Text>
-            </View>
-          ) : null}
-          {brief.mistake ? (
-            <View style={{ gap: 2 }}>
-              <Text variant="caption" tone="faint">Частая ошибка</Text>
-              <Text>{brief.mistake}</Text>
-            </View>
-          ) : null}
-          {brief.done ? (
-            <View style={{ gap: 2 }}>
-              <Text variant="caption" tone="faint">Как выглядит готовое</Text>
-              <Text>{brief.done}</Text>
-            </View>
-          ) : null}
+          {brief.time ? <Text variant="caption" tone="faint">Время. {brief.time}</Text> : null}
+          {brief.mistake ? <Text variant="caption" tone="faint">Частая ошибка. {brief.mistake}</Text> : null}
         </Group>
       ) : null}
 
@@ -296,23 +289,27 @@ export default function StepScreen(): JSX.Element {
         </Group>
       ) : null}
 
+      {own && depsOk && !passed && !script ? (
+        <Pressable accessibilityRole="button" onPress={() => void attach()}>
+          {shot ? (
+            <Image source={{ uri: shot }} style={{ width: "100%", height: 220, borderRadius: radius.md }} />
+          ) : (
+            <View style={{ minHeight: 96, alignItems: "center", justifyContent: "center", backgroundColor: color.card, borderRadius: radius.lg }}>
+              <Text variant="heading">Приложить фото</Text>
+              <Text variant="caption" tone="faint">Его смотрит модель, не кнопка</Text>
+            </View>
+          )}
+        </Pressable>
+      ) : null}
+
+      {verdict ? <Text>{verdict}</Text> : null}
+
       {own && depsOk && !passed ? (
-        <Group title="Сдача">
-          <Pressable accessibilityRole="button" onPress={() => void attach()}>
-            {shot ? (
-              <Image source={{ uri: shot }} style={{ width: "100%", height: 180, borderRadius: radius.md }} />
-            ) : (
-              <View style={{ minHeight: 88, alignItems: "center", justifyContent: "center" }}>
-                <Text variant="heading">Приложить фото</Text>
-                <Text variant="caption" tone="faint">
-                  Снимок того, что шаг сделан
-                </Text>
-              </View>
-            )}
-          </Pressable>
-          {verdict ? <Text>{verdict}</Text> : null}
-          <Button label="Сдать" disabled={busy || !canHand} onPress={() => void handIn()} />
-        </Group>
+        <Button
+          label={script ? "Дальше" : "Проверить"}
+          disabled={busy || !canHand}
+          onPress={() => void handIn()}
+        />
       ) : null}
 
       {passed ? <Text tone="muted">Сдано.</Text> : null}
@@ -323,6 +320,9 @@ export default function StepScreen(): JSX.Element {
         </Pressable>
       ) : null}
 
+      <Text variant="caption" tone="faint">
+        Весь путь {whole.done} из {whole.total}
+      </Text>
       <Pressable accessibilityRole="link" onPress={() => router.push(`/more/${step.id}`)}>
         <Text>Подробнее</Text>
       </Pressable>

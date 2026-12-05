@@ -122,7 +122,9 @@ test("step screen has whyShort, Готово, skip, Подробнее; no artic
   assert.equal(step.includes("После этого"), false);
   assert.match(step, /Приложить фото/);
   assert.match(step, /number-pad/);
-  assert.match(step, /Сдать/);
+  assert.match(step, /Проверить/);
+  assert.match(step, /askPhoto/);
+  assert.equal(step.includes("Сдать"), false);
   assert.equal(step.includes("Что уже сделано"), false);
   assert.equal(step.includes("где вы были"), false);
   const keyFile = read("lib", "ai-key.ts");

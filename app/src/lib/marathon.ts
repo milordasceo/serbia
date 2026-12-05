@@ -46,6 +46,8 @@ export type Progress = {
   /** Model said this exact note is enough to close the step. */
   proofs: Record<string, Proof>;
   milestones: Record<string, string>;
+  /** Bumped while the route is still in review. An older save starts again at step 1. */
+  review: string;
 };
 
 export type Proof = { note: string; model: string; reason: string };
@@ -81,6 +83,8 @@ export const PACK_ACHIEVEMENTS: Achievement[] = [
 ];
 
 export const LOCAL_STORE_FILE = "quest-status.json";
+/** Until you say the app is ready, a save from another build opens on step 1. */
+export const REVIEW = "1.1.7";
 
 const VNZH: VnzhStatus[] = VNZH_FLOW;
 const QUEST_STATUS_SET: QuestStatus[] = ["todo", "doing", "stuck", "done", "skipped"];
@@ -104,6 +108,25 @@ export function emptyProgress(): Progress {
     checks: {},
     familyOn: true,
     onboarded: false,
+    departAt: null,
+    passportUntil: null,
+    proofs: {},
+    milestones: {},
+    review: REVIEW,
+  };
+}
+
+/** Old progress is not a head start. Profile stays. The route starts at the first step. */
+export function startAtFirst(progress: Progress): Progress {
+  if (progress.review === REVIEW) return progress;
+  return {
+    ...progress,
+    review: REVIEW,
+    vnzh: "collecting",
+    basis: null,
+    quests: {},
+    notes: {},
+    checks: {},
     departAt: null,
     passportUntil: null,
     proofs: {},
@@ -413,6 +436,7 @@ export function parseProgress(raw: unknown): Progress {
     passportUntil: typeof value.passportUntil === "string" ? parseUserDate(value.passportUntil) : null,
     proofs: parseProofs(value.proofs),
     milestones: parseMilestones(value.milestones),
+    review: typeof value.review === "string" ? value.review : "",
   });
 }
 
@@ -566,6 +590,7 @@ export function serializeProgress(progress: Progress): string {
     passportUntil: progress.passportUntil,
     proofs: progress.proofs,
     milestones: progress.milestones,
+    review: progress.review,
   });
 }
 

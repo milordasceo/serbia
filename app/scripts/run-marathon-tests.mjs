@@ -121,6 +121,8 @@ const {
   actingViewer,
   enterAs,
   openRoute,
+  startAtFirst,
+  REVIEW,
   setHousehold,
   setDepartAt,
   setPassportUntil,
@@ -829,6 +831,18 @@ test("serbia pack is a short two-layer route", () => {
   const focus = homeFocus("you", emptyProgress());
   assert.ok(focus.current);
   assert.notEqual(focus.current.id, focus.next?.id);
+});
+
+test("an older save opens on the first step and keeps who is travelling", () => {
+  const folder = QUESTS.find((quest) => quest.id === "pack-docs");
+  const old = completeStep(withFacts(setCity({ ...emptyProgress(), review: "1.1.6" }, "belgrade")), folder);
+  const fresh = startAtFirst(old);
+  assert.equal(fresh.review, REVIEW);
+  assert.equal(questStatus(fresh, "pack-docs"), "todo");
+  assert.equal(fresh.departAt, null);
+  assert.equal(fresh.city, "belgrade");
+  const kept = startAtFirst(completeStep(withFacts(fresh), QUESTS[0]));
+  assert.equal(questStatus(kept, QUESTS[0].id), "done");
 });
 
 test("apostille is not a required quest", () => {

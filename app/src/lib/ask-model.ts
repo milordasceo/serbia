@@ -7,31 +7,27 @@ const BACKUP = "gpt-6-luna";
 
 export type ModelVerdict = { ok: boolean; reason: string; model: string };
 
-export async function askStep(
-  step: { title: string; why: string; actions: string[] },
-  note: string,
-): Promise<ModelVerdict> {
+type StepAsk = { title: string; why: string; actions: string[] };
+
+export async function askPhoto(step: StepAsk, imageBase64: string): Promise<ModelVerdict> {
   const clean = AI_KEY.trim();
   if (!clean) throw new Error("Ключ приложения не вшит.");
+  const image = imageBase64.trim();
+  if (image.length < 100) throw new Error("Фото не прочиталось.");
   try {
-    return await once(clean, PRIMARY, step, note);
+    return await once(clean, PRIMARY, step, image);
   } catch (error) {
     try {
-      return await once(clean, BACKUP, step, note);
+      return await once(clean, BACKUP, step, image);
     } catch {
       throw error instanceof Error ? error : new Error("Модель не ответила.");
     }
   }
 }
 
-async function once(
-  key: string,
-  model: string,
-  step: { title: string; why: string; actions: string[] },
-  note: string,
-): Promise<ModelVerdict> {
+async function once(key: string, model: string, step: StepAsk, imageBase64: string): Promise<ModelVerdict> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  const timer = setTimeout(() => ctrl.abort(), 45000);
   try {
     const response = await fetch(ENDPOINT, {
       method: "POST",
@@ -43,11 +39,17 @@ async function once(
           {
             role: "system",
             content:
-              "Проверь один шаг переезда в Сербию. Не выдумывай пошлины и законы. Реши только, похоже ли по рассказу, что шаг реально сделан. Ответь одной строкой JSON: {\"ok\":true|false,\"reason\":\"коротко по-русски\"}. ok=false, если рассказ пустой, общий или не про этот шаг.",
+              "Проверь фото к одному шагу переезда в Сербию. Не выдумывай пошлины и законы. ok=true только если на снимке видно именно дело этого шага: нужные бумаги, папка, билет, чек, штамп, экран с этой датой. Селфи, пейзаж, мем, случайный предмет, скрин этого экрана — ok=false. Ответь одной строкой JSON: {\"ok\":true|false,\"reason\":\"одно предложение по-русски\"}.",
           },
           {
             role: "user",
-            content: `Шаг: ${step.title}\nЗачем: ${step.why}\nЧто сделать: ${step.actions.join(" ")}\nРассказ: ${note}`,
+            content: [
+              {
+                type: "text",
+                text: `Шаг: ${step.title}\nЗачем: ${step.why}\nЧто должно быть на фото: ${step.actions.join(" ")}`,
+              },
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
+            ],
           },
         ],
       }),

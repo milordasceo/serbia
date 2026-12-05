@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { Linking, Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Button, Text } from "@/components/ui";
+import { Button, Group, Text } from "@/components/ui";
 import { questById } from "@/content/quest";
 import { findArticle } from "@/lib/catalog";
 import { whyLongOf } from "@/lib/marathon";
@@ -31,6 +31,7 @@ export default function MoreScreen(): JSX.Element {
     <Screen>
       <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
       <Text variant="display">{step.title}</Text>
+      <Group>
       {blocks.map((para, index) => {
         const heading = para.split("\n")[0] ?? "";
         const rest = para.slice(heading.length).trim();
@@ -50,6 +51,7 @@ export default function MoreScreen(): JSX.Element {
           </View>
         );
       })}
+      </Group>
       {step.extraTips?.length ? (
         <View style={{ gap: space.sm }}>
           <Text variant="heading">Ещё мелочи</Text>

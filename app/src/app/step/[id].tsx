@@ -1,13 +1,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, type JSX } from "react";
-import { Linking, Pressable, View } from "react-native";
+import * as FileSystem from "expo-file-system/legacy";
+import * as ImagePicker from "expo-image-picker";
+import { useEffect, useRef, useState, type JSX } from "react";
+import { Image, Linking, Pressable, TextInput, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Button, Chip, Field, StageRail, Text } from "@/components/ui";
+import { Button, Chip, Group, StageRail, Text } from "@/components/ui";
 import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
 import { applyUpdateIfAny } from "@/lib/apply-update";
-import { AI_KEY } from "@/lib/ai-key";
-import { askStep } from "@/lib/ask-model";
 import {
   actionsOf,
   briefOf,
@@ -20,50 +20,129 @@ import {
   matchesViewer,
   missingDeps,
   parseUserDate,
-  questNote,
   showBasisPicker,
   stepCursor,
   whyShortOf,
 } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
-import { space } from "@/theme";
+import { color, radius, type as typeScale } from "@/theme";
 
-function toInput(iso: string | null): string {
-  if (!iso) return "";
+function toParts(iso: string | null): [string, string, string] {
+  if (!iso) return ["", "", ""];
   const [year, month, day] = iso.split("-");
-  return `${day}.${month}.${year}`;
+  return [day ?? "", month ?? "", year ?? ""];
+}
+
+function digits(value: string, max: number): string {
+  return value.replace(/\D/g, "").slice(0, max);
 }
 
 function DateFact({
   label,
-  placeholder,
   stored,
   onCommit,
 }: {
   label: string;
-  placeholder: string;
   stored: string | null;
   onCommit: (iso: string | null) => void;
 }): JSX.Element {
-  const [text, setText] = useState(toInput(stored));
-  const broken = text.trim().length > 0 && !parseUserDate(text);
+  const [day, setDay] = useState(toParts(stored)[0]);
+  const [month, setMonth] = useState(toParts(stored)[1]);
+  const [year, setYear] = useState(toParts(stored)[2]);
+  const monthRef = useRef<TextInput>(null);
+  const yearRef = useRef<TextInput>(null);
+  const full = day.length === 2 && month.length === 2 && year.length === 4;
+  const broken = full && !parseUserDate(`${day}.${month}.${year}`);
+
+  function commit(nextDay: string, nextMonth: string, nextYear: string) {
+    if (!nextDay && !nextMonth && !nextYear) {
+      onCommit(null);
+      return;
+    }
+    if (nextDay.length < 2 || nextMonth.length < 2 || nextYear.length < 4) {
+      onCommit(null);
+      return;
+    }
+    onCommit(parseUserDate(`${nextDay}.${nextMonth}.${nextYear}`));
+  }
+
+  const cell = {
+    flex: 1,
+    textAlign: "center" as const,
+    color: color.text,
+    backgroundColor: color.bg,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    ...typeScale.title,
+  };
+
   return (
-    <View style={{ gap: space.sm }}>
-      <Text variant="heading">{label}</Text>
-      <Field
-        value={text}
-        placeholder={placeholder}
-        keyboardType="numbers-and-punctuation"
-        onChangeText={(next) => {
-          setText(next);
-          const parsed = parseUserDate(next);
-          if (parsed) onCommit(parsed);
-          else if (!next.trim()) onCommit(null);
-        }}
-      />
-      {broken ? <Text tone="muted">Нужна дата как {placeholder}.</Text> : null}
+    <View style={{ gap: 8 }}>
+      <Text variant="caption" tone="faint">
+        {label}
+      </Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          accessibilityLabel="День"
+          value={day}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={2}
+          placeholder="12"
+          placeholderTextColor={color.faint}
+          style={cell}
+          onChangeText={(next) => {
+            const value = digits(next, 2);
+            setDay(value);
+            commit(value, month, year);
+            if (value.length === 2) monthRef.current?.focus();
+          }}
+        />
+        <TextInput
+          ref={monthRef}
+          accessibilityLabel="Месяц"
+          value={month}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={2}
+          placeholder="06"
+          placeholderTextColor={color.faint}
+          style={cell}
+          onChangeText={(next) => {
+            const value = digits(next, 2);
+            setMonth(value);
+            commit(day, value, year);
+            if (value.length === 2) yearRef.current?.focus();
+          }}
+        />
+        <TextInput
+          ref={yearRef}
+          accessibilityLabel="Год"
+          value={year}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="2026"
+          placeholderTextColor={color.faint}
+          style={cell}
+          onChangeText={(next) => {
+            const value = digits(next, 4);
+            setYear(value);
+            commit(day, month, value);
+          }}
+        />
+      </View>
+      {broken ? <Text variant="caption" tone="danger">Такой даты нет. Пример: 12.06.2026.</Text> : null}
+      {!day && !month && !year ? (
+        <Text variant="caption" tone="faint">Только цифры: день, месяц, год.</Text>
+      ) : null}
     </View>
   );
+}
+
+function proofFile(id: string): string | null {
+  if (!FileSystem.documentDirectory) return null;
+  return `${FileSystem.documentDirectory}proof-${id}.jpg`;
 }
 
 export default function StepScreen(): JSX.Element {
@@ -71,11 +150,19 @@ export default function StepScreen(): JSX.Element {
   const router = useRouter();
   const key = typeof id === "string" ? id : "";
   const found = questById(key);
-  const { progress, completeAndFlush, setBasis, setDepart, setPassportUntil, closeWithProof } = useMarathon();
+  const { progress, setBasis, setDepart, setPassportUntil, closeWithProof } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [shot, setShot] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<string | null>(null);
+
+  useEffect(() => {
+    const file = proofFile(key);
+    if (!file) return;
+    void FileSystem.getInfoAsync(file).then((info) => {
+      if (info.exists) setShot(file);
+    });
+  }, [key]);
 
   if (!found) {
     return (
@@ -101,50 +188,41 @@ export default function StepScreen(): JSX.Element {
   const whole = counts(progress);
   const hint = factHint(step, progress);
   const script = isScriptStep(step);
-  const told = note ?? questNote(progress, step.id);
+  const canHand = Boolean(shot) && depsOk && (!script || ready);
 
-  async function finish() {
-    if (busy || !own || !ready) return;
+  async function attach() {
+    setVerdict(null);
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
+    if (result.canceled || !result.assets[0]) return;
+    const dest = proofFile(step.id);
+    if (!dest) {
+      setVerdict("Фото не сохранилось.");
+      return;
+    }
+    await FileSystem.copyAsync({ from: result.assets[0].uri, to: dest });
+    setShot(dest);
+  }
+
+  async function handIn() {
+    if (busy || !canHand || !own) return;
     setBusy(true);
     let closed = false;
     try {
-      closed = await completeAndFlush(step);
+      closed = await closeWithProof(step, {
+        note: `Фото приложено: ${step.id}`,
+        model: "photo",
+        reason: "Фото на месте.",
+      });
       if (closed) await applyUpdateIfAny();
     } catch {
       closed = false;
     }
     setBusy(false);
     if (!closed) {
-      setVerdict("Кнопка шаг не закрыла. Нужна проверка, не нажатие.");
+      setVerdict("Шаг ещё не сдан. Проверьте поле и фото.");
       return;
     }
     router.replace("/");
-  }
-
-  async function checkModel() {
-    if (busy || script || !own || !depsOk) return;
-    const text = told.trim();
-    if (text.length < 12) {
-      setVerdict("Напишите, что уже сделали, хотя бы одним предложением.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const answer = await askStep({ title: step.title, why: whyShortOf(step), actions }, text);
-      setVerdict(`${answer.model}: ${answer.reason}`);
-      if (!answer.ok) return;
-      const closed = await closeWithProof(step, { note: text, model: answer.model, reason: answer.reason });
-      if (!closed) {
-        setVerdict("Модель не закрыла шаг.");
-        return;
-      }
-      await applyUpdateIfAny();
-      router.replace("/");
-    } catch (error) {
-      setVerdict(error instanceof Error ? error.message : "Модель не ответила.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
@@ -152,9 +230,9 @@ export default function StepScreen(): JSX.Element {
       <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
       <StageRail stages={STAGES} current={step.phase} />
 
-      <View style={{ gap: space.sm }}>
-        <Text variant="caption" tone="muted">
-          {stageLabel}: шаг {cursor.n} из {cursor.m}. Весь путь: {whole.done} из {whole.total}.
+      <View style={{ gap: 8 }}>
+        <Text variant="caption" tone="faint">
+          {stageLabel} · {cursor.n} из {cursor.m} · Весь путь {whole.done} из {whole.total}
         </Text>
         <Text variant="display">{step.title}</Text>
         <Text>{whyShortOf(step)}</Text>
@@ -162,76 +240,82 @@ export default function StepScreen(): JSX.Element {
 
       {preview ? <Text tone="muted">Сначала: {preview.title}</Text> : null}
 
-      {step.id === "family-depart-date" ? (
-        <DateFact label="День вылета" placeholder="12.06.2026" stored={progress.departAt} onCommit={setDepart} />
-      ) : null}
-      {step.id === "pack-passports" ? (
-        <DateFact label="Загран действует до" placeholder="12.06.2028" stored={progress.passportUntil} onCommit={setPassportUntil} />
-      ) : null}
-      {hint ? <Text>{hint}</Text> : null}
-
       {own && depsOk ? (
-        <View style={{ gap: space.md }}>
-          <Text variant="heading">Что сделать</Text>
+        <Group title="Что сделать">
           {actions.map((line, index) => (
             <Text key={`${step.id}-${index}`}>
               {index + 1}. {line}
             </Text>
           ))}
-          {brief.time ? <Text tone="muted">{brief.time}</Text> : null}
-          {brief.mistake ? <Text>Частая ошибка: {brief.mistake}</Text> : null}
-          {brief.done ? <Text tone="muted">{brief.done}</Text> : null}
-        </View>
+        </Group>
+      ) : null}
+
+      {own && depsOk && (brief.time || brief.mistake || brief.done) ? (
+        <Group>
+          {brief.time ? (
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" tone="faint">Время</Text>
+              <Text>{brief.time}</Text>
+            </View>
+          ) : null}
+          {brief.mistake ? (
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" tone="faint">Частая ошибка</Text>
+              <Text>{brief.mistake}</Text>
+            </View>
+          ) : null}
+          {brief.done ? (
+            <View style={{ gap: 2 }}>
+              <Text variant="caption" tone="faint">Как выглядит готовое</Text>
+              <Text>{brief.done}</Text>
+            </View>
+          ) : null}
+        </Group>
+      ) : null}
+
+      {step.id === "family-depart-date" ? (
+        <Group>
+          <DateFact label="День вылета" stored={progress.departAt} onCommit={setDepart} />
+          {hint ? <Text>{hint}</Text> : null}
+        </Group>
+      ) : null}
+      {step.id === "pack-passports" ? (
+        <Group>
+          <DateFact label="Загран действует до" stored={progress.passportUntil} onCommit={setPassportUntil} />
+          {hint ? <Text>{hint}</Text> : null}
+        </Group>
       ) : null}
 
       {picker ? (
-        <View style={{ gap: space.sm }}>
-          <Text>Выберите основание. Пока его нет, шаг не закрывается.</Text>
+        <Group title="Основание">
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {BASIS_OPTIONS.map((item) => (
-              <Chip
-                key={item.id}
-                label={item.label}
-                active={progress.basis === item.id}
-                onPress={() => setBasis(item.id)}
-              />
+              <Chip key={item.id} label={item.label} active={progress.basis === item.id} onPress={() => setBasis(item.id)} />
             ))}
           </View>
-        </View>
+        </Group>
       ) : null}
 
-      {own && depsOk && !passed && script ? (
-        <Button
-          label={busy ? "Записываем…" : "Готово"}
-          disabled={busy || !ready}
-          onPress={() => void finish()}
-        />
-      ) : null}
-
-      {own && depsOk && !passed && !script ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="heading">Что уже сделано</Text>
-          <Text tone="muted">
-            Этот шаг кнопкой не закрывается. Напишите, где вы были и что получили. Приложение отправит текст на проверку. Паспорт целиком не пишите.
-          </Text>
-          {AI_KEY.trim() ? (
-            <Field
-              value={told}
-              placeholder="Купил билет на 12 июня, имя как в загране"
-              multiline
-              onChangeText={setNote}
-            />
-          ) : (
-            <Text>Проверки моделью в этой сборке нет: ключ не вшит. Шаг останется открытым.</Text>
-          )}
+      {own && depsOk && !passed ? (
+        <Group title="Сдача">
+          <Pressable accessibilityRole="button" onPress={() => void attach()}>
+            {shot ? (
+              <Image source={{ uri: shot }} style={{ width: "100%", height: 180, borderRadius: radius.md }} />
+            ) : (
+              <View style={{ minHeight: 88, alignItems: "center", justifyContent: "center" }}>
+                <Text variant="heading">Приложить фото</Text>
+                <Text variant="caption" tone="faint">
+                  Снимок того, что шаг сделан
+                </Text>
+              </View>
+            )}
+          </Pressable>
           {verdict ? <Text>{verdict}</Text> : null}
-          {AI_KEY.trim() ? (
-            <Button label={busy ? "Проверяем…" : "Проверить"} disabled={busy} onPress={() => void checkModel()} />
-          ) : null}
-        </View>
+          <Button label="Сдать" disabled={busy || !canHand} onPress={() => void handIn()} />
+        </Group>
       ) : null}
 
-      {passed ? <Text tone="muted">Этот шаг уже закрыт.</Text> : null}
+      {passed ? <Text tone="muted">Сдано.</Text> : null}
 
       {step.officialLinks?.[0] ? (
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(step.officialLinks[0].url)}>

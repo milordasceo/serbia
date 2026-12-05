@@ -1,6 +1,7 @@
-import { forwardRef, type ReactNode } from "react";
+import { Children, forwardRef, type ReactNode } from "react";
 import {
   Pressable,
+  StyleSheet,
   Text as RNText,
   TextInput,
   View,
@@ -187,6 +188,42 @@ export function Field(props: TextInputProps) {
         props.style as StyleProp<TextStyle>,
       ]}
     />
+  );
+}
+
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
+  const items = Children.toArray(children).filter((child) => child != null && child !== false);
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: space.sm }}>
+      {title ? (
+        <Text variant="caption" tone="faint" style={{ paddingHorizontal: 4 }}>
+          {title}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          backgroundColor: color.card,
+          borderRadius: radius.lg,
+          overflow: "hidden",
+        }}
+      >
+        {items.map((child, index) => (
+          <View key={index}>
+            {index > 0 ? (
+              <View
+                style={{
+                  height: StyleSheet.hairlineWidth,
+                  backgroundColor: color.border,
+                  marginLeft: 16,
+                }}
+              />
+            ) : null}
+            <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>{child}</View>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 

@@ -185,7 +185,7 @@ export function stepConfirmed(quest: Quest, progress: Progress): boolean {
 export function factHint(quest: Quest, progress: Progress): string | null {
   if (quest.id === "family-depart-date") {
     if (!progress.departAt) {
-      return "Напишите день, когда садитесь в самолёт: 12.06.2026. Пока даты нет, «Готово» ничего не сделает.";
+      return "День, когда садитесь в самолёт. Например, 12.06.2026.";
     }
     const stay = formatRuDate(visaFreeUntil(progress.departAt));
     const flight = `Вылет ${formatRuDate(progress.departAt)}. Если въехать в этот день, 30 дней без визы кончаются ${stay}.`;
@@ -196,7 +196,7 @@ export function factHint(quest: Quest, progress: Progress): string | null {
   }
   if (quest.id === "pack-passports") {
     if (!progress.passportUntil) {
-      return "Напишите, до какого числа действует загран: 12.06.2028. Пока срока нет, шаг не закрывается.";
+      return "Последний день действия заграна. Например, 12.06.2028.";
     }
     const until = formatRuDate(progress.passportUntil);
     if (!progress.departAt) return `Загран до ${until}. Дату вылета запишите отдельно, чтобы сверить эти 30 дней.`;

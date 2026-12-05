@@ -3,7 +3,7 @@ import { useState, type JSX } from "react";
 import { Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Text } from "@/components/ui";
+import { Group, Text } from "@/components/ui";
 import { STAGES } from "@/content/quest";
 import type { StageId } from "@/content/ids";
 import {
@@ -83,28 +83,29 @@ export default function PathTab(): JSX.Element {
                     <Text variant="caption" tone="muted">
                       {stats.done} из {stats.total} шагов{closed ? " · закрыт" : ""}
                     </Text>
-                    {steps.map((step) => {
-                      const done = isStepPassed(progress, step.id);
-                      const isCurrent = current?.id === step.id;
-                      const blocked = missingDeps(step, progress)[0];
-                      return (
-                        <Pressable
-                          key={step.id}
-                          accessibilityRole="button"
-                          onPress={() => router.push(`/step/${step.id}`)}
-                        >
-                          <Text variant={isCurrent ? "heading" : "body"} tone={done ? "faint" : "default"}>
-                            {done ? "✓ " : isCurrent ? "● " : "○ "}
-                            {step.title}
-                          </Text>
-                          {blocked && !done ? (
-                            <Text variant="caption" tone="muted">
-                              Сначала: {blocked.title}
+                    <Group>
+                      {steps.map((step) => {
+                        const done = isStepPassed(progress, step.id);
+                        const isCurrent = current?.id === step.id;
+                        const blocked = missingDeps(step, progress)[0];
+                        return (
+                          <Pressable
+                            key={step.id}
+                            accessibilityRole="button"
+                            onPress={() => router.push(`/step/${step.id}`)}
+                          >
+                            <Text variant={isCurrent ? "heading" : "body"} tone={done ? "faint" : "default"}>
+                              {step.title}
                             </Text>
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
+                            {blocked && !done ? (
+                              <Text variant="caption" tone="muted">
+                                Сначала: {blocked.title}
+                              </Text>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </Group>
                   </View>
                 )}
               </View>

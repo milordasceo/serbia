@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import type { JSX } from "react";
 import { Pressable, View } from "react-native";
@@ -6,12 +5,12 @@ import { Pressable, View } from "react-native";
 import { ArticleCard } from "@/components/ArticleCard";
 import { Screen } from "@/components/Screen";
 import { SourceBlock } from "@/components/SourceBlock";
-import { Button, Chip, Text } from "@/components/ui";
+import { Button, Chip, Group, Text } from "@/components/ui";
 import { articleById } from "@/content/guide";
 import { BASIS_OPTIONS, VNZH_STATUSES, questById } from "@/content/quest";
 import { depsMet, isLifeAnchored, isStepDone, packetQuests, vnzhNeedsPacket } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
-import { color, space } from "@/theme";
+import { space } from "@/theme";
 
 const HUB_ARTICLES = ["vnzh", "vnzh-ip", "family", "insurance"] as const;
 
@@ -83,27 +82,18 @@ export default function VnzhHub(): JSX.Element {
         </View>
       </View>
 
-      <View style={{ gap: space.sm }}>
-        <Text variant="heading">Пакет</Text>
+      <Group title="Пакет">
         {packet.map((item) => {
           const on = isStepDone(progress, item.id);
           return (
             <Link key={item.id} href={`/step/${item.id}`} asChild>
-              <Pressable
-                accessibilityRole="link"
-                style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingVertical: 6 }}
-              >
-                <Ionicons
-                  name={on ? "checkbox" : "square-outline"}
-                  size={22}
-                  color={on ? color.text : color.muted}
-                />
-                <Text style={{ flex: 1 }}>{item.title}</Text>
+              <Pressable accessibilityRole="link">
+                <Text tone={on ? "faint" : "default"}>{item.title}</Text>
               </Pressable>
             </Link>
           );
         })}
-      </View>
+      </Group>
 
       <View style={{ gap: space.md }}>
         <Text variant="heading">Статьи</Text>

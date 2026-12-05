@@ -1,8 +1,9 @@
 export type CountryId = "rs";
 export type PackId = "serbia";
 export type StageId = "before" | "arrival" | "residence" | "life";
-export type PersonRole = "dad" | "lena" | "ivan" | "family" | "pair";
-export type ViewerId = "dad" | "lena" | "ivan" | "guest";
+export type PersonRole = "you" | "group" | "child";
+export type ViewerId = "you" | "guest";
+export type Household = "solo" | "couple" | "child";
 export type VnzhStatus =
   | "collecting"
   | "booked"
@@ -13,7 +14,8 @@ export type VnzhStatus =
 
 export const COUNTRY_ID: CountryId = "rs";
 export const PACK_ID: PackId = "serbia";
-export const VIEWERS: ViewerId[] = ["dad", "lena", "ivan"];
+export const VIEWERS: ViewerId[] = ["you"];
+export const HOUSEHOLDS: Household[] = ["solo", "couple", "child"];
 export type CityId = "belgrade" | "novi-sad" | "other";
 export type VnzhBasis = "ip" | "family" | "other";
 

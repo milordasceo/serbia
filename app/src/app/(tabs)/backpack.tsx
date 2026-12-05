@@ -55,7 +55,7 @@ export default function BackpackTab(): JSX.Element {
           {APP_NAME}
         </Text>
         <Text variant="display" style={{ marginBottom: space.lg }}>
-          Рюкзак
+          Справка
         </Text>
 
         <Segmented

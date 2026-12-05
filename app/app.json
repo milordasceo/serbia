@@ -14,7 +14,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "serbia",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "family.serbia.mini"
@@ -23,7 +23,7 @@
       "package": "family.serbia.mini",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#1C1914"
+        "backgroundColor": "#F3EEE4"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -36,7 +36,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#1C1914"
+          "backgroundColor": "#F3EEE4"
         }
       ],
       "expo-status-bar"

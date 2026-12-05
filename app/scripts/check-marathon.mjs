@@ -61,8 +61,8 @@ test("tabs are four Relocant items", () => {
   const tabs = read("app", "(tabs)", "_layout.tsx");
   assert.match(tabs, /title: "Дом"/);
   assert.match(tabs, /title: "Маршрут"/);
-  assert.match(tabs, /title: "Семья"/);
-  assert.match(tabs, /title: "Рюкзак"/);
+  assert.match(tabs, /title: "Кто едет"/);
+  assert.match(tabs, /title: "Справка"/);
   assert.equal(tabs.includes('title: "Главное"'), false);
   assert.equal(tabs.includes('title: "Гайд"'), false);
   assert.match(tabs, /isNew/);
@@ -71,12 +71,8 @@ test("tabs are four Relocant items", () => {
   assert.match(root, /name="login"/);
   assert.match(root, /name="onboard"/);
   assert.match(root, /name="profile"/);
-  assert.match(root, /applyUpdateIfAny/);
   assert.match(root, /fetchUpdateIfAny/);
-  assert.match(root, /BootScreen/);
-  assert.match(root, /pickFact/);
-  assert.match(root, /onContinue/);
-  assert.match(root, /useState\(\(\) => pickFact\(\)\)/);
+  assert.equal(root.includes("BootScreen"), false);
   assert.equal(root.includes("setInterval"), false);
   assert.equal(root.includes("reloadAsync"), false);
   const boot = read("components", "BootScreen.tsx");
@@ -151,12 +147,12 @@ test("route is a road with four stage labels; no percent-bar recipe; no посл
 test("family subtitle is allowed; guest empty; no impersonation Готово", () => {
   const family = read("app", "(tabs)", "family.tsx");
   const member = read("app", "member", "[id].tsx");
-  assert.match(family, /Кто едет с вами и где они сейчас/);
+  assert.match(family, /Кто едет/);
   assert.equal(family.includes("чужой экран открыть нельзя"), false);
   assert.equal(family.includes("setProfile"), false);
   assert.equal(family.includes("Готово"), false);
   assert.equal(member.includes("Готово"), false);
-  assert.match(family, /Позже можно пригласить/);
+  assert.match(family, /Список подстроится сразу/);
 });
 
 test("backpack still reaches articles and uses the новое badge helper", () => {
@@ -174,10 +170,10 @@ test("login, onboard, profile live locally", () => {
   const profile = read("app", "profile.tsx");
   const engine = read("lib", "marathon.ts");
   const ids = read("content", "ids.ts");
-  assert.match(login, /papa/);
-  assert.match(login, /serbia/);
-  assert.match(onboard, /Вы едете в Сербию/);
-  assert.match(onboard, /Едете с семьёй/);
+  assert.match(login, /Кто едет/);
+  assert.match(login, /enter\(/);
+  assert.match(onboard, /Redirect/);
+  assert.equal(login.includes("пароль"), false);
   assert.match(profile, /Выйти/);
   assert.match(profile, /CITY_OPTIONS/);
   assert.match(profile, /srb.guide/);

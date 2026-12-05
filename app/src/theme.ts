@@ -1,15 +1,15 @@
 export const color = {
-  bg: "#09090B",
-  card: "#18181B",
-  cardMuted: "#111113",
-  border: "#27272A",
-  text: "#FAFAFA",
-  muted: "#A1A1AA",
-  faint: "#71717A",
-  primary: "#FAFAFA",
-  primaryFg: "#09090B",
-  danger: "#F87171",
-  overlay: "#00000066",
+  bg: "#F3EEE4",
+  card: "#FFFCF6",
+  cardMuted: "#EAE3D6",
+  border: "#DDD4C4",
+  text: "#1C1917",
+  muted: "#57534E",
+  faint: "#8A8175",
+  primary: "#1F4D3A",
+  primaryFg: "#F7F3EA",
+  danger: "#9F1239",
+  overlay: "#1C191766",
 };
 
 export const space = {

@@ -4,6 +4,7 @@ import {
   VNZH_FLOW,
   CITIES,
   type CityId,
+  type Household,
   type StageId,
   type ViewerId,
   type VnzhBasis,
@@ -25,6 +26,8 @@ export type Progress = {
   profile: ViewerId;
   /** Signed-in viewer. Null = login screen. Locked for the session. */
   session: ViewerId | null;
+  /** Who is moving. Child steps exist only for "child". */
+  household: Household;
   vnzh: VnzhStatus;
   basis: VnzhBasis | null;
   city: CityId | null;
@@ -40,11 +43,7 @@ export type Progress = {
 export const APP_NAME = "Relocant";
 export const ROUTE_LABEL = "Россия → Сербия";
 
-export const DEMO_LOGINS: { username: string; password: string; viewer: ViewerId }[] = [
-  { username: "papa", password: "serbia", viewer: "dad" },
-  { username: "lena", password: "serbia", viewer: "lena" },
-  { username: "ivan", password: "serbia", viewer: "ivan" },
-];
+export const DEMO_LOGINS: { username: string; password: string; viewer: ViewerId }[] = [];
 
 export type Session = { viewer: ViewerId };
 
@@ -81,8 +80,9 @@ export function todayStamp(now = new Date()): string {
 
 export function emptyProgress(): Progress {
   return {
-    profile: "dad",
+    profile: "you",
     session: null,
+    household: "solo",
     vnzh: "collecting",
     basis: null,
     city: null,
@@ -121,8 +121,8 @@ export function isStepPassed(progress: Progress, id: string): boolean {
   return status === "done" || status === "skipped";
 }
 
-export function actingViewer(viewer: ViewerId): ViewerId {
-  return viewer === "guest" ? "dad" : viewer;
+export function actingViewer(_viewer: ViewerId): ViewerId {
+  return "you";
 }
 
 export function whyShortOf(quest: Quest): string {
@@ -130,7 +130,11 @@ export function whyShortOf(quest: Quest): string {
 }
 
 export function whyLongOf(quest: Quest): string | undefined {
-  if (quest.whyLong?.trim()) return quest.whyLong.trim();
+  const raw = quest.whyLong?.trim();
+  if (raw) {
+    const human = raw.split(/\n\nКак закрыть шаг/)[0]?.trim();
+    return human || undefined;
+  }
   const parts = [quest.detail, quest.where].filter((item): item is string => Boolean(item && item.trim()));
   return parts.length ? parts.join("\n\n") : undefined;
 }
@@ -142,20 +146,19 @@ export function actionsOf(quest: Quest): string[] {
   return quest.steps ?? [];
 }
 
-export function matchesViewer(quest: Quest, viewer: ViewerId): boolean {
-  const who = actingViewer(viewer);
-  if (quest.person === "family") return true;
-  if (quest.person === "pair") return who === "dad" || who === "lena";
-  return quest.person === who;
+export function matchesViewer(quest: Quest, _viewer: ViewerId): boolean {
+  return quest.person === "you" || quest.person === "group" || quest.person === "child";
 }
 
-export function showGuideTo(viewer: ViewerId): boolean {
-  return viewer !== "ivan";
+export function showGuideTo(_viewer: ViewerId): boolean {
+  return true;
 }
 
 const BELGRADE_QUESTS = new Set(["bus-free", "tram-free", "two-rivers"]);
 
 export function questApplies(quest: Quest, progress: Progress): boolean {
+  if (quest.person === "child" && progress.household !== "child") return false;
+  if (quest.person === "group" && progress.household === "solo") return false;
   if (quest.id === "ip-open" && progress.basis !== null && progress.basis !== "ip") return false;
   if (BELGRADE_QUESTS.has(quest.id) && progress.city !== null && progress.city !== "belgrade") {
     return false;
@@ -215,9 +218,11 @@ export function familyWaits(progress: Progress): FamilyWait[] {
 }
 
 function parseViewer(raw: unknown): ViewerId {
-  if (raw === "papa") return "dad";
-  if (raw === "guest") return "guest";
-  return VIEWERS.includes(raw as ViewerId) ? (raw as ViewerId) : "dad";
+  return raw === "guest" ? "guest" : "you";
+}
+
+function parseHousehold(raw: unknown): Household {
+  return raw === "couple" || raw === "child" ? raw : "solo";
 }
 
 function parseVnzh(raw: unknown): VnzhStatus {
@@ -252,6 +257,7 @@ export function parseProgress(raw: unknown): Progress {
   return {
     profile,
     session,
+    household: parseHousehold(value.household),
     vnzh,
     basis: parseBasis(value.basis),
     city: parseCity(value.city),
@@ -266,9 +272,9 @@ export function parseProgress(raw: unknown): Progress {
 }
 
 function parseSession(raw: unknown): ViewerId | null {
-  if (raw === "papa") return "dad";
+  if (raw === "you" || raw === "dad" || raw === "lena" || raw === "ivan" || raw === "papa") return "you";
   if (raw === "guest") return "guest";
-  return VIEWERS.includes(raw as ViewerId) ? (raw as ViewerId) : null;
+  return null;
 }
 
 function parseMilestones(raw: unknown): Record<string, string> {
@@ -347,6 +353,7 @@ export function serializeProgress(progress: Progress): string {
   return JSON.stringify({
     profile: progress.profile,
     session: progress.session,
+    household: progress.household,
     vnzh: progress.vnzh,
     basis: progress.basis,
     city: progress.city,
@@ -473,6 +480,19 @@ export function createSession(username: string, password: string): Session | nul
   return viewer ? { viewer } : null;
 }
 
+/** One tap: who is moving. No accounts. */
+export function enterAs(progress: Progress, household: Household): Progress {
+  return finishOnboarding(
+    { ...progress, session: "you", profile: "you", household, familyOn: household !== "solo" },
+    household !== "solo",
+  );
+}
+
+export function setHousehold(progress: Progress, household: Household): Progress {
+  if (progress.household === household) return progress;
+  return { ...progress, household, familyOn: household !== "solo" };
+}
+
 export function loginProgress(progress: Progress, username: string, password: string): Progress | null {
   const user = username.trim();
   const pass = password.trim();
@@ -511,7 +531,7 @@ export function resetViewerProgress(progress: Progress): Progress {
   const checks = { ...progress.checks };
   const notes = { ...progress.notes };
   for (const quest of QUESTS) {
-    if (!matchesViewer(quest, viewer) || quest.person === "family" || quest.person === "pair") continue;
+    if (!matchesViewer(quest, viewer)) continue;
     delete quests[quest.id];
     delete checks[quest.id];
     delete notes[quest.id];
@@ -573,23 +593,23 @@ export type FamilyStatusRow = {
   you: boolean;
 };
 
-/** Each member’s stage + next step. Does not switch the signed-in viewer. */
+/** One phone, one route. Household is a filter, not three accounts. */
 export function familyStatus(progress: Progress): FamilyStatusRow[] {
-  if (!progress.familyOn || progress.session === "guest") return [];
-  return VIEWERS.map((id) => {
-    const { current, next } = homeFocus(id, progress);
-    const step = current ?? next;
-    const stage = current?.phase ?? openStage(progress, id);
-    const stageMeta = STAGES.find((item) => item.id === stage);
-    return {
-      id,
-      label: PERSON_LABEL[id],
+  if (!progress.familyOn || progress.session === "guest" || progress.household === "solo") return [];
+  const { current, next } = homeFocus("you", progress);
+  const step = current ?? next;
+  const stage = current?.phase ?? openStage(progress, "you");
+  const stageMeta = STAGES.find((item) => item.id === stage);
+  return [
+    {
+      id: "you",
+      label: progress.household === "child" ? "С ребёнком" : "Вдвоём",
       stage,
       stageLabel: stageMeta?.label ?? stage,
       nextStep: step,
-      you: progress.session === id,
-    };
-  });
+      you: true,
+    },
+  ];
 }
 
 export function stageNumber(stage: StageId): number {
@@ -657,12 +677,7 @@ export function openStage(progress: Progress, viewer: ViewerId): StageId {
 }
 
 export function showBasisPicker(quest: Quest, progress: Progress, viewer: ViewerId): boolean {
-  return (
-    quest.id === "basis" &&
-    matchesViewer(quest, viewer) &&
-    actingViewer(viewer) !== "ivan" &&
-    depsMet(quest, progress)
-  );
+  return quest.id === "basis" && matchesViewer(quest, viewer) && depsMet(quest, progress);
 }
 
 export function canActOnStep(quest: Quest, progress: Progress): boolean {
@@ -734,7 +749,7 @@ export function familyBlocker(progress: Progress): string | null {
   if (!progress.familyOn || progress.session === "guest") return null;
   const open = QUESTS.filter(
     (quest) =>
-      (quest.person === "family" || quest.blocksVnzh) &&
+      quest.blocksVnzh === true &&
       questApplies(quest, progress) &&
       !isStepPassed(progress, quest.id),
   );
@@ -743,7 +758,7 @@ export function familyBlocker(progress: Progress): string | null {
   return open[0]?.title ?? null;
 }
 
-export function roleOwnQuests(person: "dad" | "lena" | "ivan" | "family"): Quest[] {
+export function roleOwnQuests(person: "you" | "group" | "child"): Quest[] {
   return QUESTS.filter((quest) => quest.person === person);
 }
 

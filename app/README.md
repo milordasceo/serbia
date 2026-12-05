@@ -4,7 +4,7 @@
 
 ## Стек
 
-Expo 57 · Expo Router · HeroUI Native · Uniwind · TypeScript
+Expo 57 · Expo Router · React Native · TypeScript
 
 ## Запуск
 
@@ -13,9 +13,9 @@ cd app
 npm start
 ```
 
-Android-эмулятор или телефон с Expo Go (часть native-зависимостей HeroUI может требовать dev build).
+Android-эмулятор или телефон с Expo Go.
 
-Демо-вход: `papa/serbia`, `lena/serbia`, `ivan/serbia`.
+Вход: на экране выбрать, кто с телефоном — папа, Лена, Иван или «просто смотрю». Пароля нет.
 
 ## APK
 

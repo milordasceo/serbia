@@ -59,14 +59,14 @@ export default function TabsLayout(): JSX.Element {
       <Tabs.Screen
         name="family"
         options={{
-          title: "Семья",
+          title: "Кто едет",
           tabBarIcon: ({ color: tint }) => <TabIcon name="people-outline" color={tint} />,
         }}
       />
       <Tabs.Screen
         name="backpack"
         options={{
-          title: "Рюкзак",
+          title: "Справка",
           tabBarBadge: backpackNew || undefined,
           tabBarBadgeStyle: { backgroundColor: color.text, color: color.primaryFg, fontSize: 10 },
           tabBarIcon: ({ color: tint }) => <TabIcon name="briefcase-outline" color={tint} />,

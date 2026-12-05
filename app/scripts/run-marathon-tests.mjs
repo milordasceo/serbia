@@ -118,6 +118,8 @@ const {
   PACK_DESTINATION,
   whyShortOf,
   actingViewer,
+  enterAs,
+  setHousehold,
 } = require(path.join(out, "lib/marathon.js"));
 
 test("progress survives a restart through the same JSON the store writes", () => {
@@ -126,7 +128,7 @@ test("progress survives a restart through the same JSON the store writes", () =>
   const noted = setQuestNote(first, QUESTS[0].id, "кабинет 3");
   const disk = serializeProgress(noted);
   const restarted = loadProgress(disk);
-  assert.equal(restarted.profile, "dad");
+  assert.equal(restarted.profile, "you");
   assert.equal(restarted.basis, "ip");
   assert.equal(restarted.city, "belgrade");
   assert.equal(questStatus(restarted, QUESTS[0].id), "done");
@@ -140,8 +142,8 @@ test("local store round-trips without an account", () => {
     completeStep(emptyProgress(), QUESTS[0], "2026-09-05"),
   );
   const loaded = loadProgress(saved);
-  assert.equal(loaded.profile, "dad");
-  assert.equal(JSON.parse(saved).profile, "dad");
+  assert.equal(loaded.profile, "you");
+  assert.equal(JSON.parse(saved).profile, "you");
   assert.equal(loaded.vnzh, "collecting");
   assert.equal(loaded.basis, null);
   assert.equal(loaded.city, null);
@@ -151,7 +153,7 @@ test("local store round-trips without an account", () => {
   assert.equal(loaded.quests[QUESTS[0].id], "done");
   assert.equal(JSON.parse(saved).email, undefined);
   assert.equal(JSON.parse(saved).user, undefined);
-  assert.equal(loadProgress("not-json").profile, "dad");
+  assert.equal(loadProgress("not-json").profile, "you");
 });
 
 test("quest status is in progress store, not on content objects", () => {
@@ -194,9 +196,9 @@ test("life is not anchored until submitted or later", () => {
 });
 
 test("path feed filters by profile and phase; family waits show who blocks whom", () => {
-  const before = pathFor("dad", emptyProgress(), "before");
+  const before = pathFor("you", emptyProgress(), "before");
   assert.ok(before.length > 0);
-  assert.ok(before.every((quest) => quest.phase === "before" && matchesViewer(quest, "dad")));
+  assert.ok(before.every((quest) => quest.phase === "before" && matchesViewer(quest, "you")));
   const waits = familyWaits(emptyProgress());
   assert.ok(waits.some((wait) => wait.waiter.id === "bank" && wait.blocker.id === "beli"));
   let progress = setBasis(emptyProgress(), "ip");
@@ -217,46 +219,52 @@ test("path feed filters by profile and phase; family waits show who blocks whom"
 });
 
 test("today for dad is an action in before, not a table of contents", () => {
-  const today = todayFor("dad", emptyProgress());
+  const today = todayFor("you", emptyProgress());
   assert.ok(today.length > 0);
   assert.equal(today[0].phase, "before");
-  assert.ok(today.every((quest) => matchesViewer(quest, "dad")));
+  assert.ok(today.every((quest) => matchesViewer(quest, "you")));
   assert.ok("why" in today[0] && "person" in today[0] && "phase" in today[0]);
   assert.notEqual(today[0].id, "pack");
 });
 
-test("ivan copy is short and not legal", () => {
+test("child copy is short and not legal", () => {
   const banned = /внж|боравак|апостиль|пошлин|еуправа|несудимост|изъяв|confirmation|privremeni|депозит|комисси/i;
-  const ivan = QUESTS.filter((quest) => quest.person === "ivan");
-  assert.ok(ivan.length >= 10);
-  for (const quest of ivan) {
+  const child = QUESTS.filter((quest) => quest.person === "child");
+  assert.ok(child.length >= 4 && child.length <= 8, String(child.length));
+  for (const quest of child) {
     assert.ok(quest.title.length <= 40, quest.title);
     assert.ok(quest.why.length <= 80, quest.why);
     assert.equal(banned.test(`${quest.title} ${quest.why} ${quest.steps.join(" ")} ${quest.whyLong}`), false, quest.id);
   }
-  assert.equal(showGuideTo("ivan"), false);
-  assert.equal(showGuideTo("dad"), true);
+  assert.equal(showGuideTo("you"), true);
+  assert.equal(showGuideTo("guest"), true);
 });
 
-test("ivan never gets bank, MUP, or VNZh boss steps", () => {
+test("child steps are not bank, karton, or VNZh bosses", () => {
   const forbidden = new Set(["bank", "beli", "basis", "file-vnzh", "grant-vnzh", "insure"]);
-  const ivan = QUESTS.filter((quest) => quest.person === "ivan");
-  assert.ok(ivan.length >= 4);
-  assert.ok(ivan.every((quest) => !forbidden.has(quest.id)));
-  assert.ok(ivan.every((quest) => quest.boss === undefined));
-  const today = todayFor("ivan", emptyProgress());
-  assert.ok(today.every((quest) => !forbidden.has(quest.id)));
+  const child = QUESTS.filter((quest) => quest.person === "child");
+  assert.ok(child.length >= 4);
+  assert.ok(child.every((quest) => !forbidden.has(quest.id)));
+  assert.ok(child.every((quest) => quest.boss === undefined));
 });
 
-test("pair is parents, family is everyone", () => {
+test("solo and a couple share the adult route; a child adds child steps", () => {
   const beli = QUESTS.find((quest) => quest.id === "beli");
   const photo = QUESTS.find((quest) => quest.id === "photo-ivan");
-  assert.equal(beli?.person, "pair");
-  assert.equal(photo?.person, "ivan");
-  assert.equal(matchesViewer(beli, "dad"), true);
-  assert.equal(matchesViewer(beli, "lena"), true);
-  assert.equal(matchesViewer(beli, "ivan"), false);
-  assert.equal(matchesViewer(photo, "ivan"), true);
+  const pack = QUESTS.find((quest) => quest.id === "pack-ivan");
+  assert.equal(beli?.person, "you");
+  assert.equal(photo?.person, "child");
+  assert.equal(questApplies(pack, emptyProgress()), false);
+  assert.equal(questApplies(pack, setHousehold(emptyProgress(), "couple")), false);
+  assert.equal(questApplies(pack, setHousehold(emptyProgress(), "child")), true);
+  const soloIds = pathFor("you", emptyProgress()).map((quest) => quest.id);
+  const coupleIds = pathFor("you", setHousehold(emptyProgress(), "couple")).map((quest) => quest.id);
+  assert.deepEqual(soloIds, coupleIds);
+  assert.equal(soloIds.includes("pack-ivan"), false);
+  assert.equal(
+    pathFor("you", setHousehold(emptyProgress(), "child")).some((quest) => quest.id === "pack-ivan"),
+    true,
+  );
 });
 
 test("guide articles bind to the right phase", () => {
@@ -318,32 +326,27 @@ test("bank stays locked until beli is done", () => {
   );
   assert.ok(isStepDone(progress, "beli"));
   assert.equal(depsMet(bank, progress), true);
-  assert.ok(todayFor("dad", progress).some((quest) => quest.id === "bank"));
+  assert.ok(todayFor("you", progress).some((quest) => quest.id === "bank"));
 });
 
 test("completing all before steps opens arrival", () => {
   const progress = completeMatching(emptyProgress(), (item) => item.phase === "before");
-  assert.equal(openStage(progress, "dad"), "arrival");
-  assert.equal(todayFor("dad", progress)[0]?.phase, "arrival");
+  assert.equal(openStage(progress, "you"), "arrival");
+  assert.equal(todayFor("you", progress)[0]?.phase, "arrival");
 });
 
-test("dad-only before completion moves dad to arrival while Lena stays in Сборы", () => {
-  const progress = completeMatching(
-    emptyProgress(),
-    (quest) => quest.phase === "before" && matchesViewer(quest, "dad"),
+test("a child's bag keeps Сборы open; solo packing opens Прилёт", () => {
+  const withChild = completeMatching(
+    setHousehold(emptyProgress(), "child"),
+    (quest) => quest.phase === "before" && quest.person !== "child",
   );
-  assert.equal(openStage(progress, "dad"), "arrival");
-  assert.equal(openStage(progress, "lena"), "before");
-  assert.equal(homeFocus("dad", progress).current?.phase, "arrival");
-  assert.equal(homeFocus("lena", progress).current?.phase, "before");
-  const dadBefore = pathFor("dad", progress, "before");
-  assert.ok(dadBefore.length > 0);
-  assert.ok(dadBefore.every((quest) => isStepPassed(progress, quest.id)));
-  const dadStats = stageStats(progress, "before", "dad");
-  assert.equal(dadStats.done, dadStats.total);
-  const lenaStats = stageStats(progress, "before", "lena");
-  assert.ok(lenaStats.done < lenaStats.total);
-  assert.equal(todayFor("dad", progress)[0]?.phase, "arrival");
+  assert.equal(openStage(withChild, "you"), "before");
+  assert.equal(homeFocus("you", withChild).current?.id, "pack-ivan");
+  const solo = completeMatching(emptyProgress(), (quest) => quest.phase === "before");
+  assert.equal(openStage(solo, "you"), "arrival");
+  assert.equal(pathFor("you", solo, "before").some((quest) => quest.person === "child"), false);
+  const stats = stageStats(solo, "before", "you");
+  assert.equal(stats.done, stats.total);
 });
 
 function completeMatching(progress, pred) {
@@ -400,13 +403,20 @@ test("city is belgrade, novi-sad or other; Novi Sad skips Belgrade buses", () =>
   assert.equal(questApplies(bus, emptyProgress()), true);
 });
 
-test("VNZh packet checklist skips IP when basis is family", () => {
+test("VNZh packet skips IP on a family basis and child docs unless a child travels", () => {
   const ipPacket = packetQuests(setBasis(emptyProgress(), "ip")).map((quest) => quest.id);
   const familyPacket = packetQuests(setBasis(emptyProgress(), "family")).map((quest) => quest.id);
+  const withChild = packetQuests(
+    setBasis(setHousehold(emptyProgress(), "child"), "family"),
+  ).map((quest) => quest.id);
   assert.ok(ipPacket.includes("ip-open"));
+  assert.equal(ipPacket.includes("photo-ivan"), false);
   assert.equal(familyPacket.includes("ip-open"), false);
-  assert.ok(familyPacket.includes("photo-ivan"));
+  assert.equal(familyPacket.includes("photo-ivan"), false);
   assert.ok(familyPacket.includes("beli"));
+  assert.ok(withChild.includes("photo-ivan"));
+  assert.ok(withChild.includes("family-ivan"));
+  assert.equal(withChild.includes("ip-open"), false);
 });
 
 test("after the applicable packet is complete, submitted is accepted and life is anchored", () => {
@@ -453,7 +463,7 @@ test("cannot file VNZh without photos, same-address karton, and packet", () => {
   assert.equal(setVnzh(emptyProgress(), "booked").vnzh, "booked");
   for (const skip of ["photo-ivan", "beli", "family-ivan"]) {
     const skipSet = new Set([skip, "file-vnzh", "grant-vnzh"]);
-    let progress = setBasis(emptyProgress(), "ip");
+    let progress = setHousehold(setBasis(emptyProgress(), "ip"), "child");
     let moved = true;
     while (moved) {
       moved = false;
@@ -470,7 +480,7 @@ test("cannot file VNZh without photos, same-address karton, and packet", () => {
     assert.equal(isStepDone(completeStep(progress, file, "2026-09-05"), "file-vnzh"), false, skip);
     assert.ok(missingDeps(file, progress).some((quest) => quest.id === skip), skip);
     assert.equal(
-      todayFor("dad", progress).some((quest) => quest.id === "file-vnzh"),
+      todayFor("you", progress).some((quest) => quest.id === "file-vnzh"),
       false,
       skip,
     );
@@ -498,8 +508,8 @@ test("residence without file keeps life unanchored and stage on residence", () =
   );
   assert.equal(progress.vnzh, "collecting");
   assert.equal(isLifeAnchored(progress.vnzh), false);
-  assert.equal(openStage(progress, "dad"), "residence");
-  assert.equal(todayFor("dad", progress)[0]?.id, "file-vnzh");
+  assert.equal(openStage(progress, "you"), "residence");
+  assert.equal(todayFor("you", progress)[0]?.id, "file-vnzh");
 });
 
 test("setVnzh card completes both bosses", () => {
@@ -526,14 +536,17 @@ test("setVnzh collecting clears bosses and unanchors life", () => {
   assert.equal(isLifeAnchored(reset.vnzh), false);
 });
 
-test("parseProgress ignores junk and maps papa to dad", () => {
+test("parseProgress ignores junk and maps an old family save onto one traveler", () => {
   const parsed = parseProgress({
     profile: "papa",
     vnzh: "filed",
     done: { "words-3": "2026-09-01", nope: "x", "pack-docs": 1 },
   });
-  assert.equal(parsed.profile, "dad");
-  assert.equal(parseProgress({ role: "ivan" }).profile, "ivan");
+  assert.equal(parsed.profile, "you");
+  assert.equal(parsed.household, "solo");
+  assert.equal(parseProgress({ role: "lena" }).profile, "you");
+  assert.equal(parseProgress({ household: "child" }).household, "child");
+  assert.equal(parseProgress({ household: "couple" }).household, "couple");
   assert.equal(parseProgress({ quests: { "words-3": "stuck" } }).quests["words-3"], "stuck");
   assert.equal(parsed.vnzh, "submitted");
   assert.equal(parseProgress({ vnzh: "none" }).vnzh, "collecting");
@@ -543,22 +556,24 @@ test("parseProgress ignores junk and maps papa to dad", () => {
   assert.equal(questStatus(parsed, "pack-docs"), "todo");
 });
 
-test("ivan after before sees arrival language task, not paperwork", () => {
-  const progress = completeMatching(emptyProgress(), (item) => item.phase === "before");
-  const today = todayFor("ivan", progress);
-  assert.ok(today.length > 0);
-  assert.equal(today[0]?.phase, "arrival");
-  assert.ok(today.every((quest) => quest.person === "ivan" || quest.person === "family"));
+test("with a child, the first arrival step can be the three phrases", () => {
+  const progress = completeMatching(
+    setHousehold(emptyProgress(), "child"),
+    (item) => item.phase === "before",
+  );
+  const today = todayFor("you", progress);
+  assert.equal(today[0]?.id, "words-3");
+  assert.equal(today[0]?.person, "child");
 });
 
-test("catalog has ~36 live quests split by person", () => {
-  const dad = QUESTS.filter((quest) => quest.person === "dad");
-  const lena = QUESTS.filter((quest) => quest.person === "lena");
-  const ivan = QUESTS.filter((quest) => quest.person === "ivan");
-  assert.ok(QUESTS.length >= 100, String(QUESTS.length));
-  assert.ok(dad.length >= 14, String(dad.length));
-  assert.ok(lena.length >= 12, String(lena.length));
-  assert.ok(ivan.length >= 10, String(ivan.length));
+test("catalog is a short route, not a hundred scraped steps", () => {
+  const you = QUESTS.filter((quest) => quest.person === "you");
+  const child = QUESTS.filter((quest) => quest.person === "child");
+  const group = QUESTS.filter((quest) => quest.person === "group");
+  assert.ok(QUESTS.length >= 24 && QUESTS.length <= 40, String(QUESTS.length));
+  assert.ok(you.length >= 20 && you.length <= 30, String(you.length));
+  assert.ok(child.length >= 4 && child.length <= 8, String(child.length));
+  assert.equal(group.length, 0);
 });
 
 test("counts move when a step is closed", () => {
@@ -566,78 +581,74 @@ test("counts move when a step is closed", () => {
   const after = counts(completeStep(emptyProgress(), QUESTS[0], "2026-09-05"));
   assert.equal(after.done, before.done + 1);
   assert.equal(after.total, before.total);
-  assert.ok(after.total >= 36);
+  assert.ok(after.total >= 24 && after.total <= 40);
 });
 
-test("demo logins map to viewers; any other pair is guest without family", () => {
+test("there are no family passwords; household is one tap", () => {
   assert.equal(APP_NAME, "Relocant");
   assert.equal(ROUTE_LABEL, "Россия → Сербия");
   assert.equal(PACK_ORIGIN, "RU");
   assert.equal(PACK_DESTINATION, "RS");
   assert.equal(PACK.packId, "serbia");
-  assert.deepEqual(
-    DEMO_LOGINS.map((item) => item.username),
-    ["papa", "lena", "ivan"],
-  );
-  assert.deepEqual(createSession("papa", "serbia"), { viewer: "dad" });
-  assert.deepEqual(createSession("lena", "serbia"), { viewer: "lena" });
-  assert.deepEqual(createSession("ivan", "serbia"), { viewer: "ivan" });
-  const papa = loginProgress(emptyProgress(), "papa", "serbia");
-  assert.equal(papa.session, "dad");
-  assert.equal(papa.familyOn, true);
-  assert.equal(selectProfile(papa, "ivan").session, "dad");
+  assert.deepEqual(DEMO_LOGINS, []);
+  assert.equal(createSession("papa", "serbia"), null);
+  const solo = enterAs(emptyProgress(), "solo");
+  assert.equal(solo.session, "you");
+  assert.equal(solo.profile, "you");
+  assert.equal(solo.household, "solo");
+  assert.equal(solo.onboarded, true);
+  assert.equal(solo.familyOn, false);
+  assert.equal(familyStatus(solo).length, 0);
+  const couple = enterAs(emptyProgress(), "couple");
+  assert.equal(couple.household, "couple");
+  assert.equal(familyStatus(couple).length, 1);
+  assert.equal(familyStatus(couple)[0].label, "Вдвоём");
+  assert.equal(familyStatus(couple)[0].you, true);
+  const withChild = enterAs(emptyProgress(), "child");
+  assert.equal(familyStatus(withChild)[0].label, "С ребёнком");
   const guest = loginProgress(emptyProgress(), "anna", "secret");
   assert.equal(guest.session, "guest");
-  assert.equal(actingViewer(guest.session), "dad");
+  assert.equal(actingViewer(guest.session), "you");
   assert.equal(guest.familyOn, false);
   assert.equal(familyStatus(guest).length, 0);
   assert.equal(loginProgress(emptyProgress(), "", "serbia"), null);
-  const disk = serializeProgress(papa);
-  assert.equal(loadProgress(disk).session, "dad");
-  assert.equal(logoutProgress(papa).session, null);
+  assert.equal(loadProgress(serializeProgress(withChild)).household, "child");
+  assert.equal(logoutProgress(solo).session, null);
 });
 
 test("homeFocus returns at most one current step plus a distinct next", () => {
-  const focus = homeFocus("dad", emptyProgress());
+  const focus = homeFocus("you", emptyProgress());
   assert.ok(focus.current);
   assert.notEqual(focus.current.id, focus.next?.id);
   const ids = [focus.current.id, focus.next?.id].filter(Boolean);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(matchesViewer(focus.current, "dad"));
-  if (focus.next) assert.ok(matchesViewer(focus.next, "dad"));
+  assert.ok(matchesViewer(focus.current, "you"));
+  if (focus.next) assert.ok(matchesViewer(focus.next, "you"));
 });
 
 test("completeStep on the current step changes what Home would show next", () => {
-  const before = homeFocus("dad", emptyProgress());
+  const before = homeFocus("you", emptyProgress());
   assert.ok(before.current);
   const progress = completeStep(emptyProgress(), before.current);
-  const after = homeFocus("dad", progress);
+  const after = homeFocus("you", progress);
   assert.notEqual(after.current?.id ?? null, before.current.id);
   if (before.next && after.current) {
     assert.ok(after.current.id === before.next.id || after.current.id !== before.current.id);
   }
 });
 
-test("family status projects each member without impersonating", () => {
-  const signed = loginProgress(emptyProgress(), "papa", "serbia");
-  const rows = familyStatus(signed);
-  assert.equal(rows.length, 3);
-  assert.deepEqual(
-    rows.map((row) => row.id),
-    ["dad", "lena", "ivan"],
-  );
-  assert.equal(rows.find((row) => row.id === "dad")?.you, true);
-  assert.equal(rows.find((row) => row.id === "lena")?.you, false);
-  assert.equal(rows.find((row) => row.id === "ivan")?.you, false);
-  assert.equal(signed.session, "dad");
-  const dadNext = rows.find((row) => row.id === "dad")?.nextStep?.id;
-  const lenaNext = rows.find((row) => row.id === "lena")?.nextStep?.id;
-  assert.ok(dadNext);
-  assert.ok(lenaNext);
-  for (const row of rows) {
-    assert.ok(row.stage);
-    assert.ok(row.stageLabel);
-  }
+test("household status is one shared route, not three logins", () => {
+  const couple = enterAs(emptyProgress(), "couple");
+  const rows = familyStatus(couple);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, "you");
+  assert.equal(rows[0].you, true);
+  assert.ok(rows[0].nextStep);
+  assert.equal(rows[0].nextStep.person, "you");
+  const switched = setHousehold(couple, "child");
+  assert.equal(familyStatus(switched)[0].label, "С ребёнком");
+  assert.equal(questApplies(QUESTS.find((quest) => quest.id === "school-find"), switched), true);
+  assert.equal(questApplies(QUESTS.find((quest) => quest.id === "school-find"), couple), false);
 });
 
 test("pack achievements are 8-12 milestones, not per-checkbox quest steps", () => {
@@ -662,7 +673,7 @@ test("pack achievements are 8-12 milestones, not per-checkbox quest steps", () =
 test("adult quests have where or detail; ivan has no legal detail", () => {
   for (const quest of QUESTS) {
     assert.ok(quest.whyLong && quest.whyLong.length > 0, quest.id);
-    if (quest.person === "ivan") {
+    if (quest.person === "child") {
       assert.equal(/внж|ип|апостиль|пошлин/i.test(quest.whyLong), false, quest.id);
     }
   }
@@ -673,55 +684,57 @@ test("basis picker is visible when depsMet; completeStep no-ops until setBasis",
   assert.ok(basis);
   const empty = emptyProgress();
   assert.equal(depsMet(basis, empty), true);
-  assert.equal(showBasisPicker(basis, empty, "dad"), true);
-  assert.equal(showBasisPicker(basis, empty, "ivan"), false);
+  assert.equal(showBasisPicker(basis, empty, "you"), true);
+  assert.equal(showBasisPicker(basis, setHousehold(empty, "child"), "you"), true);
   assert.equal(canActOnStep(basis, empty), false);
   const blocked = completeStep(empty, basis);
   assert.equal(questStatus(blocked, "basis"), "todo");
   const chosen = setBasis(empty, "ip");
   assert.equal(canActOnStep(basis, chosen), true);
-  assert.equal(showBasisPicker(basis, chosen, "dad"), true);
+  assert.equal(showBasisPicker(basis, chosen, "you"), true);
   const done = completeStep(chosen, basis);
   assert.equal(questStatus(done, "basis"), "done");
   assert.equal(isStepPassed(done, "basis"), true);
 });
 
 test("skip advances the queue like done; Готово ignores unchecked actions", () => {
-  const before = homeFocus("dad", emptyProgress());
+  const before = homeFocus("you", emptyProgress());
   assert.ok(before.current);
   const checks = checksFor(emptyProgress(), before.current);
   assert.ok(checks.every((flag) => flag === false));
   const skipped = skipStep(emptyProgress(), before.current);
   assert.equal(isStepPassed(skipped, before.current.id), true);
   assert.equal(isStepDone(skipped, before.current.id), false);
-  const afterSkip = homeFocus("dad", skipped);
+  const afterSkip = homeFocus("you", skipped);
   assert.notEqual(afterSkip.current?.id ?? null, before.current.id);
   const done = completeStep(emptyProgress(), before.current);
   assert.equal(isStepDone(done, before.current.id), true);
-  assert.notEqual(homeFocus("dad", done).current?.id ?? null, before.current.id);
+  assert.notEqual(homeFocus("you", done).current?.id ?? null, before.current.id);
 });
 
-test("guest onboarding has empty family; demo family is on", () => {
+test("guest family stays off; choosing a household is the route", () => {
   const guest = finishOnboarding(loginProgress(emptyProgress(), "x", "y"), true);
   assert.equal(guest.onboarded, true);
   assert.equal(guest.familyOn, false);
   assert.equal(familyStatus(guest).length, 0);
-  const papa = finishOnboarding(loginProgress(emptyProgress(), "papa", "serbia"), true);
-  assert.equal(papa.familyOn, true);
-  assert.equal(familyStatus(papa).length, 3);
+  const withChild = enterAs(emptyProgress(), "child");
+  assert.equal(withChild.familyOn, true);
+  assert.equal(familyStatus(withChild).length, 1);
+  const alone = setHousehold(withChild, "solo");
+  assert.equal(alone.household, "solo");
+  assert.equal(alone.familyOn, false);
+  assert.equal(questApplies(QUESTS.find((quest) => quest.id === "pack-ivan"), alone), false);
 });
 
-test("role step counts sit in the pack bands; Ivan copy has no legal sheet", () => {
-  const dad = roleOwnQuests("dad");
-  const lena = roleOwnQuests("lena");
-  const ivan = roleOwnQuests("ivan");
-  const family = roleOwnQuests("family");
-  assert.ok(dad.length >= 27 && dad.length <= 46, String(dad.length));
-  assert.ok(lena.length >= 23 && lena.length <= 41, String(lena.length));
-  assert.ok(ivan.length >= 13 && ivan.length <= 25, String(ivan.length));
-  assert.ok(family.length >= 10 && family.length <= 21, String(family.length));
+test("role step counts sit in the pack bands; child copy has no legal sheet", () => {
+  const you = roleOwnQuests("you");
+  const child = roleOwnQuests("child");
+  const group = roleOwnQuests("group");
+  assert.ok(you.length >= 20 && you.length <= 30, String(you.length));
+  assert.ok(child.length >= 4 && child.length <= 8, String(child.length));
+  assert.equal(group.length, 0);
   const ban = /основание внж|апостиль|доверенност|ип/i;
-  for (const quest of ivan) {
+  for (const quest of child) {
     assert.equal(ban.test(`${quest.title} ${whyShortOf(quest)} ${quest.why}`), false, quest.id);
   }
 });
@@ -748,7 +761,7 @@ test("boot facts are many and pickFact returns one of them", () => {
   assert.notEqual(a, b);
 });
 
-test("serbia pack has ≥100 two-layer steps with floors and bands", () => {
+test("serbia pack is a short two-layer route", () => {
   const headings = [
     "Зачем это",
     "Что подготовить до начала",
@@ -757,10 +770,10 @@ test("serbia pack has ≥100 two-layer steps with floors and bands", () => {
     "Частые ошибки",
     "Что будет считаться «готово»",
   ];
-  assert.ok(QUESTS.length >= 100, String(QUESTS.length));
+  assert.ok(QUESTS.length >= 24 && QUESTS.length <= 40, String(QUESTS.length));
   const titles = new Set();
   const phase = { before: 0, arrival: 0, residence: 0, life: 0 };
-  const person = { dad: 0, lena: 0, ivan: 0, family: 0, pair: 0 };
+  const person = { you: 0, group: 0, child: 0 };
   for (const quest of QUESTS) {
     assert.ok(quest.whyShort && quest.whyShort.length > 0, quest.id);
     assert.ok(quest.whyLong && quest.whyLong.length > 0, quest.id);
@@ -769,26 +782,24 @@ test("serbia pack has ≥100 two-layer steps with floors and bands", () => {
     for (const heading of headings) assert.ok(quest.whyLong.includes(heading), `${quest.id} ${heading}`);
     assert.ok(quest.extraTips.length >= 2 && quest.extraTips.length <= 5, quest.id);
     assert.ok(["15min", "1h", "halfday", "multiday"].includes(quest.effort), quest.id);
-    const min = quest.person === "ivan" ? 500 : 800;
-    assert.ok(quest.whyLong.length >= min, `${quest.id} ${quest.whyLong.length}`);
+    assert.ok(quest.whyLong.length >= 80 && quest.whyLong.length <= 1200, `${quest.id} ${quest.whyLong.length}`);
     assert.equal(titles.has(quest.title), false, quest.title);
     titles.add(quest.title);
     phase[quest.phase] += 1;
     person[quest.person] += 1;
   }
-  assert.ok(phase.before >= 27 && phase.before <= 46, String(phase.before));
-  assert.ok(phase.arrival >= 18 && phase.arrival <= 32, String(phase.arrival));
-  assert.ok(phase.residence >= 18 && phase.residence <= 32, String(phase.residence));
-  assert.ok(phase.life >= 23 && phase.life <= 41, String(phase.life));
-  assert.ok(person.dad >= 27 && person.dad <= 46, String(person.dad));
-  assert.ok(person.lena >= 23 && person.lena <= 41, String(person.lena));
-  assert.ok(person.ivan >= 13 && person.ivan <= 25, String(person.ivan));
-  assert.ok(person.family >= 10 && person.family <= 21, String(person.family));
+  assert.ok(phase.before >= 8 && phase.before <= 12, String(phase.before));
+  assert.ok(phase.arrival >= 6 && phase.arrival <= 10, String(phase.arrival));
+  assert.ok(phase.residence >= 8 && phase.residence <= 12, String(phase.residence));
+  assert.ok(phase.life >= 4 && phase.life <= 8, String(phase.life));
+  assert.ok(person.you >= 20 && person.you <= 30, String(person.you));
+  assert.equal(person.group, 0);
+  assert.ok(person.child >= 4 && person.child <= 8, String(person.child));
   const file = QUESTS.find((quest) => quest.id === "file-vnzh");
   assert.ok(file);
   assert.equal(depsMet(file, emptyProgress()), false);
   assert.equal(isStepDone(completeStep(emptyProgress(), file), "file-vnzh"), false);
-  const focus = homeFocus("dad", emptyProgress());
+  const focus = homeFocus("you", emptyProgress());
   assert.ok(focus.current);
   assert.notEqual(focus.current.id, focus.next?.id);
 });
@@ -843,7 +854,7 @@ test("homeFocus and todayFor never return life until vnzh is submitted", () => {
     (quest) => quest.phase !== "life" && quest.id !== "file-vnzh" && quest.id !== "grant-vnzh",
   );
   assert.equal(isLifeAnchored(collecting.vnzh), false);
-  for (const viewer of ["dad", "lena", "ivan"]) {
+  for (const viewer of ["you", "you", "child"]) {
     const focus = homeFocus(viewer, collecting);
     assert.notEqual(focus.current?.phase, "life", `${viewer} ${focus.current?.id}`);
     assert.notEqual(focus.next?.phase, "life", `${viewer} ${focus.next?.id}`);
@@ -853,10 +864,10 @@ test("homeFocus and todayFor never return life until vnzh is submitted", () => {
       viewer,
     );
   }
-  assert.notEqual(homeFocus("ivan", collecting).current?.id, "signs-cyr");
+  assert.notEqual(homeFocus("child", collecting).current?.id, "signs-cyr");
 
   const filed = completeMatching(setBasis(emptyProgress(), "ip"), (quest) => quest.phase !== "life");
   assert.equal(isLifeAnchored(filed.vnzh), true);
-  const ivanLife = homeFocus("ivan", filed);
+  const ivanLife = homeFocus("child", filed);
   assert.equal(ivanLife.current?.phase, "life", ivanLife.current?.id);
 });

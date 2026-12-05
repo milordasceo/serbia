@@ -2,6 +2,7 @@ import {
   COUNTRY_ID,
   PACK_ID,
   VIEWERS,
+  type Household,
   type PersonRole,
   type StageId,
   type CityId,
@@ -73,18 +74,22 @@ export const FILE_REQUIRED = [
   "euprava",
 ] as const;
 
-export const PEOPLE: { id: ViewerId; label: string; hint: string }[] = [
-  { id: "dad", label: "Папа", hint: "Документы, деньги, ВНЖ" },
-  { id: "lena", label: "Лена", hint: "Быт, жильё, школа" },
-  { id: "ivan", label: "Иван", hint: "Школа и язык" },
+export const HOUSEHOLD_CHOICES: { id: Household; label: string; hint: string }[] = [
+  { id: "solo", label: "Один", hint: "Взрослый маршрут, без школы и детских бумаг" },
+  { id: "couple", label: "Вдвоём", hint: "Два взрослых. Детские шаги скрыты" },
+  { id: "child", label: "С ребёнком", hint: "Плюс свидетельство, фото, рюкзак и школа" },
 ];
 
+export const HOUSEHOLD_LABEL: Record<Household, string> = {
+  solo: "Едете один",
+  couple: "Едете вдвоём",
+  child: "Едете с ребёнком",
+};
+
 export const PERSON_LABEL: Record<PersonRole | "guest", string> = {
-  dad: "Папа",
-  lena: "Лена",
-  ivan: "Иван",
-  family: "Семья",
-  pair: "Папа и Лена",
+  you: "Вы",
+  group: "Вместе",
+  child: "Ребёнок",
   guest: "Гость",
 };
 
@@ -152,7 +157,7 @@ export function questById(id: string): Quest | undefined {
 }
 
 export function personById(id: ViewerId) {
-  return PEOPLE.find((item) => item.id === id) ?? PEOPLE[0];
+  return { id, label: id === "guest" ? "Гость" : "Вы", hint: "" };
 }
 
 export { VIEWERS };

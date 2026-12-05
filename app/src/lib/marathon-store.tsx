@@ -9,12 +9,14 @@ import {
 } from "react";
 import * as FileSystem from "expo-file-system/legacy";
 
-import type { CityId, VnzhBasis, VnzhStatus } from "@/content/ids";
+import type { CityId, Household, VnzhBasis, VnzhStatus } from "@/content/ids";
 import type { Quest } from "@/content/quest";
 import {
   LOCAL_STORE_FILE,
   completeStep,
   emptyProgress,
+  enterAs,
+  setHousehold as applyHousehold,
   finishOnboarding,
   loadProgress,
   loginProgress,
@@ -47,6 +49,8 @@ type MarathonValue = {
   setNote: (id: string, text: string) => void;
   toggle: (step: Quest, index: number) => void;
   login: (username: string, password: string) => boolean;
+  enter: (household: Household) => void;
+  setHousehold: (household: Household) => void;
   logout: () => void;
   onboard: (withFamily: boolean) => void;
   resetMine: () => void;
@@ -85,7 +89,12 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const loaded = await readProgress();
       if (loaded) {
-        setProgress(loaded);
+        const next =
+          loaded.session && !loaded.onboarded
+            ? finishOnboarding(loaded, loaded.session !== "guest")
+            : loaded;
+        setProgress(next);
+        if (next !== loaded) void writeProgress(next);
         return;
       }
       const next = emptyProgress();
@@ -177,6 +186,22 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     return ok;
   }, []);
 
+  const enter = useCallback((household: Household) => {
+    setProgress((current) => {
+      const next = enterAs(current ?? emptyProgress(), household);
+      void writeProgress(next);
+      return next;
+    });
+  }, []);
+
+  const setHouseholdChoice = useCallback((household: Household) => {
+    setProgress((current) => {
+      const next = applyHousehold(current ?? emptyProgress(), household);
+      void writeProgress(next);
+      return next;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     setProgress((current) => {
       const next = logoutProgress(current ?? emptyProgress());
@@ -224,11 +249,13 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
       setNote,
       toggle,
       login,
+      enter,
+      setHousehold: setHouseholdChoice,
       logout,
       onboard,
       resetMine,
     }),
-    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setNote, toggle, login, logout, onboard, resetMine],
+    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setNote, toggle, login, enter, setHouseholdChoice, logout, onboard, resetMine],
   );
 
   return <MarathonContext.Provider value={value}>{children}</MarathonContext.Provider>;
@@ -251,6 +278,8 @@ export function useMarathon(): MarathonValue {
       setNote: () => undefined,
       toggle: () => undefined,
       login: () => false,
+      enter: () => undefined,
+      setHousehold: () => undefined,
       logout: () => undefined,
       onboard: () => undefined,
       resetMine: () => undefined,

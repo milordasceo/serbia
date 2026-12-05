@@ -24,9 +24,7 @@ function versionLabel(): string {
 }
 
 const ROLES: Record<string, string> = {
-  dad: "взрослый",
-  lena: "взрослый",
-  ivan: "ребёнок",
+  you: "взрослый",
   guest: "гость",
 };
 
@@ -34,8 +32,6 @@ export default function ProfileScreen(): JSX.Element {
   const router = useRouter();
   const { progress, setCity, setDepart, setStatus, logout, resetMine } = useMarathon();
   const viewer = progress.session ?? progress.profile;
-  const kid = viewer === "ivan";
-  const adult = viewer !== "ivan";
 
   function onLogout() {
     logout();
@@ -86,9 +82,8 @@ export default function ProfileScreen(): JSX.Element {
         </View>
       </View>
 
-      {adult ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="heading">ВНЖ семьи</Text>
+      <View style={{ gap: space.sm }}>
+          <Text variant="heading">ВНЖ</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {VNZH_STATUSES.map((item) => (
               <Chip
@@ -99,8 +94,7 @@ export default function ProfileScreen(): JSX.Element {
               />
             ))}
           </View>
-        </View>
-      ) : null}
+      </View>
 
       <View style={{ gap: space.md }}>
         <Text variant="heading">Достижения</Text>
@@ -110,11 +104,9 @@ export default function ProfileScreen(): JSX.Element {
           return (
             <Card key={item.id} muted={!on}>
               <Text variant="heading">{item.title}</Text>
-              {kid ? null : (
-                <Text variant="caption" tone="muted">
-                  {item.hint}
-                </Text>
-              )}
+              <Text variant="caption" tone="muted">
+                {item.hint}
+              </Text>
               <Text variant="caption" tone="faint">
                 {on ? at ?? "Есть" : "Ещё нет"}
               </Text>

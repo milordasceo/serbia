@@ -30,18 +30,7 @@ export default function VnzhHub(): JSX.Element {
     fileQuest !== undefined &&
     (isStepDone(progress, fileQuest.id) || depsMet(fileQuest, progress));
   const lifeOk = isLifeAnchored(progress.vnzh);
-  const kid = (progress.session ?? progress.profile) === "ivan";
   const articles = HUB_ARTICLES.map((id) => articleById(id)).filter(Boolean);
-
-  if (kid) {
-    return (
-      <Screen>
-        <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
-        <Text variant="display">ВНЖ</Text>
-        <Text>Это шаг взрослых.</Text>
-      </Screen>
-    );
-  }
 
   return (
     <Screen>

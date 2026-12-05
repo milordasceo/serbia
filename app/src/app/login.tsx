@@ -1,78 +1,55 @@
 import { Redirect, useRouter } from "expo-router";
-import { useState, type JSX } from "react";
-import { View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import type { JSX } from "react";
+import { Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Button, Field, Text } from "@/components/ui";
+import { Card, Text } from "@/components/ui";
+import { HOUSEHOLD_CHOICES } from "@/content/quest";
+import type { Household } from "@/content/ids";
 import { APP_NAME, ROUTE_LABEL } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
 import { space } from "@/theme";
 
 export default function LoginScreen(): JSX.Element {
   const router = useRouter();
-  const { ready, progress, login } = useMarathon();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState(false);
+  const { ready, progress, enter } = useMarathon();
 
-  if (ready && progress.session) {
+  if (ready && progress.session && progress.onboarded) {
     return <Redirect href="/" />;
   }
 
-  function submit() {
-    const ok = login(username, password);
-    if (!ok) {
-      setError(true);
-      return;
-    }
-    setError(false);
-    router.replace("/onboard");
+  function choose(household: Household) {
+    enter(household);
+    router.replace("/");
   }
 
   return (
     <Screen>
-      <Animated.View entering={FadeInDown.duration(320)} style={{ gap: space.sm, paddingTop: 48 }}>
-        <Text variant="display">{APP_NAME}</Text>
-        <Text variant="body">{ROUTE_LABEL}</Text>
-        <Text variant="caption" tone="muted">
-          Где вы сейчас, что следующее, зачем.
-        </Text>
-      </Animated.View>
-
-      <Animated.View entering={FadeInDown.delay(80).duration(320)} style={{ gap: space.md }}>
-        <Field
-          value={username}
-          onChangeText={(value) => {
-            setUsername(value);
-            setError(false);
-          }}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="username"
-          placeholder="логин"
-          returnKeyType="next"
-        />
-        <Field
-          value={password}
-          onChangeText={(value) => {
-            setPassword(value);
-            setError(false);
-          }}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="password"
-          placeholder="пароль"
-          secureTextEntry
-          returnKeyType="go"
-          onSubmitEditing={submit}
-        />
-        {error ? <Text tone="danger">Не те данные.</Text> : null}
-        <Button label="Войти" onPress={submit} />
+      <View style={{ gap: space.sm, paddingTop: 28 }}>
         <Text variant="caption" tone="faint">
-          papa / serbia · lena / serbia · ivan / serbia
+          {APP_NAME}
         </Text>
-      </Animated.View>
+        <Text variant="display">Кто едет</Text>
+        <Text tone="muted">
+          {ROUTE_LABEL}. Один маршрут на любого человека. Детские шаги включаются только если едет ребёнок.
+        </Text>
+      </View>
+
+      <View style={{ gap: space.md }}>
+        {HOUSEHOLD_CHOICES.map((item) => (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+            onPress={() => choose(item.id)}
+          >
+            <Card>
+              <Text variant="title">{item.label}</Text>
+              <Text tone="muted">{item.hint}</Text>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
     </Screen>
   );
 }

@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/ui";
 import { STAGES } from "@/content/quest";
+import type { StageId } from "@/content/ids";
 import {
   APP_NAME,
   homeFocus,
@@ -24,6 +25,8 @@ export default function PathTab(): JSX.Element {
   const viewer = progress.session ?? progress.profile;
   const currentStage = openStage(progress, viewer);
   const { current } = homeFocus(viewer, progress);
+  const [opened, setOpened] = useState<StageId | null>(null);
+  const shown = opened ?? currentStage;
 
   return (
     <Screen>
@@ -39,7 +42,8 @@ export default function PathTab(): JSX.Element {
           const active = item.id === currentStage;
           const locked = !isStageAnchored(item.id, progress.vnzh);
           const closed = !locked && stats.total > 0 && stats.done >= stats.total;
-          const steps = pathFor(viewer, progress, item.id);
+          const expanded = !locked && item.id === shown;
+          const steps = expanded ? pathFor(viewer, progress, item.id) : [];
           return (
             <View key={item.id} style={{ flexDirection: "row", gap: space.md }}>
               <View style={{ alignItems: "center", width: 20 }}>
@@ -58,7 +62,13 @@ export default function PathTab(): JSX.Element {
                 ) : null}
               </View>
               <View style={{ flex: 1, gap: 8, paddingBottom: space.md }}>
-                <Text variant="title">{item.label}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={locked}
+                  onPress={() => setOpened(item.id === shown ? null : item.id)}
+                >
+                  <Text variant="title">{item.label}</Text>
+                </Pressable>
                 {item.id === "residence" ? (
                   <Text variant="caption" tone="muted">
                     главный узел — ВНЖ
@@ -68,10 +78,10 @@ export default function PathTab(): JSX.Element {
                   <Text variant="caption" tone="muted">
                     пока недоступно
                   </Text>
-                ) : active ? (
+                ) : (
                   <View style={{ gap: 6 }}>
                     <Text variant="caption" tone="muted">
-                      {stats.done} из {stats.total} шагов
+                      {stats.done} из {stats.total} шагов{closed ? " · закрыт" : ""}
                     </Text>
                     {steps.map((step) => {
                       const done = isStepPassed(progress, step.id);
@@ -96,10 +106,6 @@ export default function PathTab(): JSX.Element {
                       );
                     })}
                   </View>
-                ) : (
-                  <Text variant="caption" tone="muted">
-                    {closed ? "закрыт" : "не начат"}
-                  </Text>
                 )}
               </View>
             </View>

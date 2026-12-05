@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
 import { Button, Chip, Text } from "@/components/ui";
-import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
+import { BASIS_OPTIONS, PERSON_LABEL, STAGES, questById } from "@/content/quest";
 import { applyUpdateIfAny } from "@/lib/apply-update";
 import {
   actionsOf,
@@ -71,7 +71,8 @@ export default function StepScreen(): JSX.Element {
       <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
 
       <Text variant="caption" tone="faint">
-        {stageLabel} · шаг {cursor.n} из {cursor.m}
+        {stageLabel} · {PERSON_LABEL[step.person]} · шаг {cursor.n} из {cursor.m}
+        {step.effort ? ` · ${step.effort}` : ""}
       </Text>
       <Text variant="display">{step.title}</Text>
       <Text>{whyShortOf(step)}</Text>

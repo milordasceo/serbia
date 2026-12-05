@@ -124,6 +124,7 @@ const {
   setHousehold,
   setDepartAt,
   setPassportUntil,
+  setProof,
   parseUserDate,
   visaFreeUntil,
 } = require(path.join(out, "lib/marathon.js"));
@@ -359,8 +360,19 @@ test("a child's bag keeps Сборы open; solo packing opens Прилёт", () 
   assert.equal(stats.done, stats.total);
 });
 
+function prove(progress) {
+  let next = withFacts(progress);
+  const note = "Проверено: шаг сделан, документ на руках.";
+  for (const quest of QUESTS) {
+    if (quest.id === "family-depart-date" || quest.id === "pack-passports" || quest.id === "basis") continue;
+    next = setQuestNote(next, quest.id, note);
+    next = setProof(next, quest.id, { note, model: "test", reason: "тест" });
+  }
+  return next;
+}
+
 function completeMatching(progress, pred) {
-  progress = withFacts(progress);
+  progress = prove(progress);
   let moved = true;
   while (moved) {
     moved = false;
@@ -562,7 +574,7 @@ test("parseProgress ignores junk and maps an old family save onto one traveler",
   assert.equal(parsed.vnzh, "submitted");
   assert.equal(parseProgress({ vnzh: "none" }).vnzh, "collecting");
   assert.equal(parseProgress({ vnzh: "waiting" }).vnzh, "waiting");
-  assert.equal(questStatus(parsed, "words-3"), "done");
+  assert.equal(questStatus(parsed, "words-3"), "todo");
   assert.equal(questStatus(parsed, "nope"), "todo");
   assert.equal(questStatus(parsed, "pack-docs"), "todo");
 });
@@ -847,6 +859,23 @@ test("departure and passport are dates, and Готово does nothing until they
   assert.equal(questStatus(completeStep(covered, pass), pass.id), "done");
   assert.equal(parseUserDate("31.02.2026"), null);
   assert.equal(loadProgress(serializeProgress(covered)).passportUntil, "2028-01-01");
+  const mashed = parseProgress({ place: "home", quests: { "family-depart-date": "done", "pack-passports": "done" } });
+  assert.equal(questStatus(mashed, "family-depart-date"), "todo");
+  assert.equal(questStatus(mashed, "pack-passports"), "todo");
+  const already = parseProgress({ place: "there", quests: { "family-depart-date": "skipped" } });
+  assert.equal(questStatus(already, "family-depart-date"), "skipped");
+  const open = QUESTS.find((quest) => quest.dependsOn.length === 0 && quest.id !== "family-depart-date" && quest.id !== "pack-passports" && quest.id !== "basis");
+  assert.ok(open);
+  assert.equal(questStatus(completeStep(emptyProgress(), open), open.id), "todo");
+  const note = "Сходил и забрал бумагу, она лежит в папке.";
+  const told = setQuestNote(emptyProgress(), open.id, note);
+  assert.equal(questStatus(completeStep(told, open), open.id), "todo");
+  const proven = setProof(told, open.id, { note, model: "test", reason: "похоже на дело" });
+  assert.equal(questStatus(completeStep(proven, open), open.id), "done");
+  const changed = setQuestNote(proven, open.id, "Другой рассказ, уже не про этот шаг.");
+  assert.equal(canActOnStep(open, changed), false);
+  const mashedStep = parseProgress({ place: "home", quests: { [open.id]: "done" } });
+  assert.equal(questStatus(mashedStep, open.id), "todo");
   assert.equal(skipStep(emptyProgress(), date) === emptyProgress() ? false : isStepPassed(skipStep(emptyProgress(), date), date.id), true);
 });
 

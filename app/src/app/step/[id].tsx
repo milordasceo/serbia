@@ -6,6 +6,8 @@ import { Screen } from "@/components/Screen";
 import { Button, Chip, Field, StageRail, Text } from "@/components/ui";
 import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
 import { applyUpdateIfAny } from "@/lib/apply-update";
+import { AI_KEY } from "@/lib/ai-key";
+import { askStep } from "@/lib/ask-model";
 import {
   actionsOf,
   briefOf,
@@ -13,10 +15,12 @@ import {
   counts,
   depsMet,
   factHint,
+  isScriptStep,
   isStepPassed,
   matchesViewer,
   missingDeps,
   parseUserDate,
+  questNote,
   showBasisPicker,
   stepCursor,
   whyShortOf,
@@ -67,9 +71,11 @@ export default function StepScreen(): JSX.Element {
   const router = useRouter();
   const key = typeof id === "string" ? id : "";
   const found = questById(key);
-  const { progress, completeAndFlush, skipAndFlush, setBasis, setDepart, setPassportUntil } = useMarathon();
+  const { progress, completeAndFlush, setBasis, setDepart, setPassportUntil, closeWithProof } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [verdict, setVerdict] = useState<string | null>(null);
 
   if (!found) {
     return (
@@ -94,19 +100,51 @@ export default function StepScreen(): JSX.Element {
   const preview = own && !depsOk && blocked[0];
   const whole = counts(progress);
   const hint = factHint(step, progress);
-  const asksDate = step.id === "family-depart-date" || step.id === "pack-passports";
+  const script = isScriptStep(step);
+  const told = note ?? questNote(progress, step.id);
 
-  async function finish(kind: "done" | "skip") {
-    if (busy || !own || (kind === "done" ? !ready : !depsOk)) return;
+  async function finish() {
+    if (busy || !own || !ready) return;
     setBusy(true);
+    let closed = false;
     try {
-      if (kind === "skip") await skipAndFlush(step);
-      else await completeAndFlush(step);
-      await applyUpdateIfAny();
+      closed = await completeAndFlush(step);
+      if (closed) await applyUpdateIfAny();
     } catch {
-      // persist already attempted
+      closed = false;
+    }
+    setBusy(false);
+    if (!closed) {
+      setVerdict("Кнопка шаг не закрыла. Нужна проверка, не нажатие.");
+      return;
     }
     router.replace("/");
+  }
+
+  async function checkModel() {
+    if (busy || script || !own || !depsOk) return;
+    const text = told.trim();
+    if (text.length < 12) {
+      setVerdict("Напишите, что уже сделали, хотя бы одним предложением.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const answer = await askStep({ title: step.title, why: whyShortOf(step), actions }, text);
+      setVerdict(`${answer.model}: ${answer.reason}`);
+      if (!answer.ok) return;
+      const closed = await closeWithProof(step, { note: text, model: answer.model, reason: answer.reason });
+      if (!closed) {
+        setVerdict("Модель не закрыла шаг.");
+        return;
+      }
+      await applyUpdateIfAny();
+      router.replace("/");
+    } catch (error) {
+      setVerdict(error instanceof Error ? error.message : "Модель не ответила.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -162,18 +200,34 @@ export default function StepScreen(): JSX.Element {
         </View>
       ) : null}
 
-      {own && depsOk && !passed ? (
+      {own && depsOk && !passed && script ? (
+        <Button
+          label={busy ? "Записываем…" : "Готово"}
+          disabled={busy || !ready}
+          onPress={() => void finish()}
+        />
+      ) : null}
+
+      {own && depsOk && !passed && !script ? (
         <View style={{ gap: space.sm }}>
-          <Button
-            label={busy ? "Записываем…" : "Готово"}
-            disabled={busy || !ready}
-            onPress={() => finish("done")}
-          />
-          {asksDate ? null : (
-            <Pressable accessibilityRole="button" onPress={() => finish("skip")}>
-              <Text tone="muted">Не относится ко мне</Text>
-            </Pressable>
+          <Text variant="heading">Что уже сделано</Text>
+          <Text tone="muted">
+            Этот шаг кнопкой не закрывается. Напишите, где вы были и что получили. Приложение отправит текст на проверку. Паспорт целиком не пишите.
+          </Text>
+          {AI_KEY.trim() ? (
+            <Field
+              value={told}
+              placeholder="Купил билет на 12 июня, имя как в загране"
+              multiline
+              onChangeText={setNote}
+            />
+          ) : (
+            <Text>Проверки моделью в этой сборке нет: ключ не вшит. Шаг останется открытым.</Text>
           )}
+          {verdict ? <Text>{verdict}</Text> : null}
+          {AI_KEY.trim() ? (
+            <Button label={busy ? "Проверяем…" : "Проверить"} disabled={busy} onPress={() => void checkModel()} />
+          ) : null}
         </View>
       ) : null}
 

@@ -43,8 +43,14 @@ export type Progress = {
   departAt: string | null;
   /** Foreign-passport expiry, YYYY-MM-DD. Must cover the 30 days after arrival. */
   passportUntil: string | null;
+  /** Model said this exact note is enough to close the step. */
+  proofs: Record<string, Proof>;
   milestones: Record<string, string>;
 };
+
+export type Proof = { note: string; model: string; reason: string };
+
+const MIN_NOTE = 12;
 
 export const APP_NAME = "Relocant";
 export const ROUTE_LABEL = "Россия → Сербия";
@@ -100,6 +106,7 @@ export function emptyProgress(): Progress {
     onboarded: false,
     departAt: null,
     passportUntil: null,
+    proofs: {},
     milestones: {},
   };
 }
@@ -160,6 +167,19 @@ export function factOk(quest: Quest, progress: Progress): boolean {
     return true;
   }
   return true;
+}
+
+/** Dates and the residence basis are checked in code. Everything else needs the model. */
+export function isScriptStep(quest: Quest): boolean {
+  return quest.id === "family-depart-date" || quest.id === "pack-passports" || quest.id === "basis";
+}
+
+export function stepConfirmed(quest: Quest, progress: Progress): boolean {
+  if (quest.id === "family-depart-date" || quest.id === "pack-passports") return factOk(quest, progress);
+  if (quest.id === "basis") return progress.basis !== null;
+  const note = (progress.notes[quest.id] ?? "").trim();
+  const proof = progress.proofs[quest.id];
+  return Boolean(proof && note.length >= MIN_NOTE && proof.note === note);
 }
 
 export function factHint(quest: Quest, progress: Progress): string | null {
@@ -376,7 +396,7 @@ export function parseProgress(raw: unknown): Progress {
   }
   const session = parseSession(value.session);
   const profile = session ?? parseViewer(value.profile ?? value.role);
-  return {
+  return reopenEmptyFacts({
     profile,
     session,
     household: parseHousehold(value.household),
@@ -391,8 +411,47 @@ export function parseProgress(raw: unknown): Progress {
     onboarded: value.onboarded === true,
     departAt: typeof value.departAt === "string" ? parseUserDate(value.departAt) : null,
     passportUntil: typeof value.passportUntil === "string" ? parseUserDate(value.passportUntil) : null,
+    proofs: parseProofs(value.proofs),
     milestones: parseMilestones(value.milestones),
+  });
+}
+
+function parseProofs(raw: unknown): Record<string, Proof> {
+  if (!raw || typeof raw !== "object") return {};
+  const proofs: Record<string, Proof> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!QUESTS.some((quest) => quest.id === id) || !value || typeof value !== "object") continue;
+    const row = value as Record<string, unknown>;
+    const note = typeof row.note === "string" ? row.note.trim().slice(0, NOTE_MAX) : "";
+    const model = typeof row.model === "string" ? row.model.trim().slice(0, 60) : "";
+    const reason = typeof row.reason === "string" ? row.reason.trim().slice(0, NOTE_MAX) : "";
+    if (note.length < MIN_NOTE || !model || !reason) continue;
+    proofs[id] = { note, model, reason };
+  }
+  return proofs;
+}
+
+/** A closed date step with an empty field is not a fact. Already-in-Serbia skips stay closed. */
+function reopenEmptyFacts(progress: Progress): Progress {
+  const quests = { ...progress.quests };
+  const drop = (id: string, missing: boolean) => {
+    if (missing && (quests[id] === "done" || quests[id] === "skipped")) delete quests[id];
   };
+  if (progress.place !== "there") {
+    drop("family-depart-date", !progress.departAt);
+    drop("pack-passports", !progress.passportUntil);
+  }
+  for (const quest of QUESTS) {
+    if (isScriptStep(quest)) continue;
+    const status = quests[quest.id];
+    if (status !== "done" && status !== "skipped") continue;
+    if (progress.place === "there" && quest.phase === "before" && status === "skipped") continue;
+    const note = (progress.notes[quest.id] ?? "").trim();
+    const proof = progress.proofs[quest.id];
+    if (proof && note.length >= MIN_NOTE && proof.note === note) continue;
+    delete quests[quest.id];
+  }
+  return { ...progress, quests };
 }
 
 function parseSession(raw: unknown): ViewerId | null {
@@ -470,7 +529,23 @@ export function setQuestNote(progress: Progress, id: string, text: string): Prog
   const notes = { ...progress.notes };
   if (!trimmed) delete notes[id];
   else notes[id] = trimmed;
-  return { ...progress, notes };
+  const proofs = { ...progress.proofs };
+  if (proofs[id] && proofs[id].note !== trimmed) delete proofs[id];
+  return { ...progress, notes, proofs };
+}
+
+export function setProof(progress: Progress, id: string, proof: Proof): Progress {
+  if (!QUESTS.some((quest) => quest.id === id)) return progress;
+  const note = proof.note.trim().slice(0, NOTE_MAX);
+  const model = proof.model.trim().slice(0, 60);
+  const reason = proof.reason.trim().slice(0, NOTE_MAX);
+  if (note.length < MIN_NOTE || !model || !reason) return progress;
+  if ((progress.notes[id] ?? "") !== note) return progress;
+  return { ...progress, proofs: { ...progress.proofs, [id]: { note, model, reason } } };
+}
+
+export function acceptProof(progress: Progress, id: string, proof: Proof): Progress {
+  return setProof(setQuestNote(progress, id, proof.note), id, proof);
 }
 
 export function serializeProgress(progress: Progress): string {
@@ -489,6 +564,7 @@ export function serializeProgress(progress: Progress): string {
     onboarded: progress.onboarded,
     departAt: progress.departAt,
     passportUntil: progress.passportUntil,
+    proofs: progress.proofs,
     milestones: progress.milestones,
   });
 }
@@ -543,8 +619,7 @@ export function setCity(progress: Progress, city: CityId): Progress {
 }
 
 export function setQuestStatus(progress: Progress, quest: Quest, status: QuestStatus): Progress {
-  if (status === "done" && !factOk(quest, progress)) return progress;
-  if (quest.id === "basis" && status === "done" && progress.basis === null) return progress;
+  if (status === "done" && !stepConfirmed(quest, progress)) return progress;
   if ((status === "done" || status === "skipped") && !depsMet(quest, progress) && !isStepPassed(progress, quest.id)) {
     return progress;
   }
@@ -851,9 +926,7 @@ export function showBasisPicker(quest: Quest, progress: Progress, viewer: Viewer
 
 export function canActOnStep(quest: Quest, progress: Progress): boolean {
   if (!depsMet(quest, progress)) return false;
-  if (quest.id === "basis" && progress.basis === null) return false;
-  if (!factOk(quest, progress)) return false;
-  return true;
+  return stepConfirmed(quest, progress);
 }
 
 export function todayFor(viewer: ViewerId, progress: Progress, limit = 3): Quest[] {

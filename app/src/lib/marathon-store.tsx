@@ -15,6 +15,7 @@ import {
   LOCAL_STORE_FILE,
   completeStep,
   emptyProgress,
+  isStepPassed,
   openRoute,
   setHousehold as applyHousehold,
   finishOnboarding,
@@ -25,6 +26,7 @@ import {
   serializeProgress,
   setBasis,
   setCity,
+  acceptProof,
   setDepartAt,
   setPassportUntil,
   setQuestNote,
@@ -33,6 +35,7 @@ import {
   toggleCheck,
   setVnzh,
   type Progress,
+  type Proof,
   type QuestStatus,
 } from "@/lib/marathon";
 
@@ -40,7 +43,7 @@ type MarathonValue = {
   ready: boolean;
   progress: Progress;
   complete: (step: Quest) => void;
-  completeAndFlush: (step: Quest) => Promise<void>;
+  completeAndFlush: (step: Quest) => Promise<boolean>;
   skipAndFlush: (step: Quest) => Promise<void>;
   mark: (step: Quest, status: QuestStatus) => void;
   setStatus: (vnzh: VnzhStatus) => void;
@@ -48,6 +51,7 @@ type MarathonValue = {
   setCity: (city: CityId) => void;
   setDepart: (value: string | null) => void;
   setPassportUntil: (value: string | null) => void;
+  closeWithProof: (step: Quest, proof: Proof) => Promise<boolean>;
   setNote: (id: string, text: string) => void;
   toggle: (step: Quest, index: number) => void;
   login: (username: string, password: string) => boolean;
@@ -119,6 +123,7 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     const next = completeStep(base, step);
     setProgress(next);
     await writeProgress(next);
+    return isStepPassed(next, step.id);
   }, [progress]);
 
   const skipAndFlush = useCallback(async (step: Quest) => {
@@ -228,6 +233,14 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const closeWithProof = useCallback(async (step: Quest, proof: Proof) => {
+    const base = acceptProof(progress ?? emptyProgress(), step.id, proof);
+    const next = completeStep(base, step);
+    setProgress(next);
+    await writeProgress(next);
+    return isStepPassed(next, step.id);
+  }, [progress]);
+
   const onboard = useCallback((withFamily: boolean) => {
     setProgress((current) => {
       const next = finishOnboarding(current ?? emptyProgress(), withFamily);
@@ -257,6 +270,7 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
       setCity: setCityChoice,
       setDepart,
       setPassportUntil: setPassport,
+      closeWithProof,
       setNote,
       toggle,
       login,
@@ -266,7 +280,7 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
       onboard,
       resetMine,
     }),
-    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setPassport, setNote, toggle, login, enter, setHouseholdChoice, logout, onboard, resetMine],
+    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setPassport, closeWithProof, setNote, toggle, login, enter, setHouseholdChoice, logout, onboard, resetMine],
   );
 
   return <MarathonContext.Provider value={value}>{children}</MarathonContext.Provider>;
@@ -279,7 +293,7 @@ export function useMarathon(): MarathonValue {
       ready: false,
       progress: emptyProgress(),
       complete: () => undefined,
-      completeAndFlush: async () => undefined,
+      completeAndFlush: async () => false,
       skipAndFlush: async () => undefined,
       mark: () => undefined,
       setStatus: () => undefined,
@@ -287,6 +301,7 @@ export function useMarathon(): MarathonValue {
       setCity: () => undefined,
       setDepart: () => undefined,
       setPassportUntil: () => undefined,
+      closeWithProof: async () => false,
       setNote: () => undefined,
       toggle: () => undefined,
       login: () => false,

@@ -120,7 +120,13 @@ test("step screen has whyShort, Готово, skip, Подробнее; no artic
   assert.equal(step.includes("Что подготовить"), false);
   assert.equal(step.includes("Сделано, идём дальше"), false);
   assert.equal(step.includes("После этого"), false);
-  assert.match(step, /Не относится ко мне/);
+  assert.match(step, /Проверить/);
+  assert.match(step, /Кнопка шаг не закрыла/);
+  const keyFile = read("lib", "ai-key.ts");
+  assert.match(keyFile, /export const AI_KEY = "";/);
+  assert.equal(keyFile.includes("tk_ai_"), false);
+  assert.match(step, /askStep/);
+  assert.equal(step.includes("Не относится ко мне"), false);
   assert.match(step, /Подробнее/);
   assert.match(step, /completeAndFlush/);
   assert.match(step, /setDepart/);

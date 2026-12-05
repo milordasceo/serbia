@@ -117,6 +117,7 @@ const {
   PACK_ORIGIN,
   PACK_DESTINATION,
   whyShortOf,
+  briefOf,
   actingViewer,
   enterAs,
   setHousehold,
@@ -811,6 +812,16 @@ test("apostille is not a required quest", () => {
     false,
   );
   assert.ok(QUESTS.some((quest) => /Апостиль не нужен/i.test(quest.why)));
+});
+
+test("every step has a visible brief: prep, time, mistake, done", () => {
+  for (const quest of QUESTS) {
+    const brief = briefOf(quest);
+    assert.ok(brief.prep.length > 0, quest.id);
+    assert.ok(brief.time.length > 0, quest.id);
+    assert.ok(brief.mistake.length > 0, quest.id);
+    assert.ok(brief.done.length > 0, quest.id);
+  }
 });
 
 test("action labels are complete bullets, not sliced prefixes of whyLong steps", () => {

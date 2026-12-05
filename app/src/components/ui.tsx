@@ -110,6 +110,36 @@ export const Button = forwardRef<View, {
   );
 });
 
+export function StageRail({
+  stages,
+  current,
+}: {
+  stages: { id: string; label: string }[];
+  current: string;
+}) {
+  return (
+    <View style={{ flexDirection: "row", gap: 6 }}>
+      {stages.map((stage) => {
+        const on = stage.id === current;
+        return (
+          <View key={stage.id} style={{ flex: 1, gap: 4 }}>
+            <View
+              style={{
+                height: 4,
+                borderRadius: radius.full,
+                backgroundColor: on ? color.primary : color.border,
+              }}
+            />
+            <Text variant="caption" tone={on ? "default" : "faint"}>
+              {stage.label}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Card({
   children,
   muted,

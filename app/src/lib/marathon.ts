@@ -139,6 +139,31 @@ export function whyLongOf(quest: Quest): string | undefined {
   return parts.length ? parts.join("\n\n") : undefined;
 }
 
+export type StepBrief = {
+  prep: string;
+  time: string;
+  mistake: string;
+  done: string;
+};
+
+/** The parts a person needs on the step itself. The long page is the same text, not a second task. */
+export function briefOf(quest: Quest): StepBrief {
+  const long = whyLongOf(quest) ?? "";
+  const take = (title: string) => {
+    const start = long.indexOf(`${title}\n`);
+    if (start < 0) return "";
+    const body = long.slice(start + title.length + 1);
+    const end = body.indexOf("\n\n");
+    return (end < 0 ? body : body.slice(0, end)).trim();
+  };
+  return {
+    prep: take("Что подготовить до начала"),
+    time: take("Сколько занимает"),
+    mistake: take("Частые ошибки"),
+    done: take("Что будет считаться «готово»"),
+  };
+}
+
 export function actionsOf(quest: Quest): string[] {
   if (Array.isArray(quest.actions) && quest.actions.length > 0 && typeof quest.actions[0] === "object") {
     return quest.actions.map((item) => item.label);

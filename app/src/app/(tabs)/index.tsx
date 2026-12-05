@@ -4,15 +4,15 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Screen } from "@/components/Screen";
-import { Button, Card, Text } from "@/components/ui";
+import { Button, Card, StageRail, Text } from "@/components/ui";
 import { HOUSEHOLD_LABEL, STAGES } from "@/content/quest";
 import {
   APP_NAME,
   ROUTE_LABEL,
+  counts,
   daysToDepart,
   homeFocus,
   openStage,
-  stageStats,
   stepCursor,
   whyShortOf,
 } from "@/lib/marathon";
@@ -27,10 +27,11 @@ export default function HomeTab(): JSX.Element {
   const { current, next } = homeFocus(viewer, progress);
   const days = daysToDepart(progress);
   const cursor = current ? stepCursor(viewer, progress, current) : null;
-  const stats = stageStats(progress, stage, viewer);
+  const whole = counts(progress);
 
   return (
     <Screen>
+      <StageRail stages={STAGES} current={stage} />
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.md }}>
         <View style={{ flex: 1, gap: 6 }}>
           <Text variant="caption" tone="faint">
@@ -41,8 +42,8 @@ export default function HomeTab(): JSX.Element {
             {HOUSEHOLD_LABEL[progress.household]}
             {" · "}
             {stageMeta?.label ?? "Сборы"}
-            {cursor ? ` · шаг ${cursor.n} из ${cursor.m}` : ""}
-            {stats.total > 0 ? ` · ${stats.done} закрыто` : ""}
+            {cursor ? ` · шаг ${cursor.n} из ${cursor.m} в этом этапе` : ""}
+            {` · весь путь ${whole.done} из ${whole.total}`}
           </Text>
           {days !== null ? (
             <Text variant="caption" tone="muted">

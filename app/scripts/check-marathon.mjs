@@ -131,6 +131,9 @@ test("step screen has whyShort, Готово, skip, Подробнее; no artic
   assert.match(keyFile, /export const AI_KEY = "";/);
   assert.equal(keyFile.includes("tk_ai_"), false);
   assert.match(step, /closeWithProof/);
+  assert.match(step, /На свой страх и риск/);
+  assert.match(step, /Не согласен/);
+  assert.match(step, /skipAndFlush/);
   assert.equal(step.includes("Не относится ко мне"), false);
   assert.match(step, /Подробнее/);
   assert.match(step, /closeWithProof/);

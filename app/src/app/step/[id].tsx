@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState, type JSX } from "react";
-import { Image, Linking, Pressable, TextInput, View } from "react-native";
+import { Alert, Image, Linking, Pressable, TextInput, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
 import { Button, Chip, Group, StageRail, Text } from "@/components/ui";
@@ -21,6 +21,7 @@ import {
   matchesViewer,
   missingDeps,
   parseUserDate,
+  questStatus,
   showBasisPicker,
   stepCursor,
   whyShortOf,
@@ -151,7 +152,7 @@ export default function StepScreen(): JSX.Element {
   const router = useRouter();
   const key = typeof id === "string" ? id : "";
   const found = questById(key);
-  const { progress, setBasis, setDepart, setPassportUntil, closeWithProof, completeAndFlush } = useMarathon();
+  const { progress, setBasis, setDepart, setPassportUntil, closeWithProof, completeAndFlush, skipAndFlush } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<string | null>(null);
@@ -239,6 +240,30 @@ export default function StepScreen(): JSX.Element {
     router.replace("/");
   }
 
+  function askSkip() {
+    if (busy || !own || !depsOk || passed) return;
+    Alert.alert(
+      "На свой страх и риск",
+      "Шаг никто не проверит. Дальше идёшь сам. Relocant только подсказывает. Если не согласен, шаг остаётся.",
+      [
+        { text: "Не согласен", style: "cancel" },
+        { text: "Пропускаю на свой риск", style: "destructive", onPress: () => void skipAnyway() },
+      ],
+      { cancelable: true },
+    );
+  }
+
+  async function skipAnyway() {
+    if (busy || !own || !depsOk || passed) return;
+    setBusy(true);
+    try {
+      await skipAndFlush(step);
+      router.replace("/");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Screen>
       <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
@@ -249,6 +274,9 @@ export default function StepScreen(): JSX.Element {
           {stageLabel}, шаг {cursor.n} из {cursor.m}
         </Text>
         <Text variant="display">{step.title}</Text>
+        <Text variant="caption" tone="muted">
+          Это подсказка, не приказ. Шаг проверяется. Пропустить можно только если сам согласишься.
+        </Text>
         <Text>{whyShortOf(step)}</Text>
       </View>
 
@@ -296,7 +324,7 @@ export default function StepScreen(): JSX.Element {
           ) : (
             <View style={{ minHeight: 96, alignItems: "center", justifyContent: "center", backgroundColor: color.card, borderRadius: radius.lg }}>
               <Text variant="heading">Приложить фото</Text>
-              <Text variant="caption" tone="faint">Его смотрит модель, не кнопка</Text>
+              <Text variant="caption" tone="faint">Фото смотрит проверка. Кнопка сама шаг не закрывает.</Text>
             </View>
           )}
         </Pressable>
@@ -312,7 +340,15 @@ export default function StepScreen(): JSX.Element {
         />
       ) : null}
 
-      {passed ? <Text tone="muted">Сдано.</Text> : null}
+      {own && depsOk && !passed ? (
+        <Button label="Пропустить" variant="ghost" disabled={busy} onPress={askSkip} />
+      ) : null}
+
+      {passed ? (
+        <Text tone="muted">
+          {questStatus(progress, step.id) === "skipped" ? "Пропущено на свой страх и риск." : "Шаг сделан."}
+        </Text>
+      ) : null}
 
       {step.officialLinks?.[0] ? (
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(step.officialLinks[0].url)}>

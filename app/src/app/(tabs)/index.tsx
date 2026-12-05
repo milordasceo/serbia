@@ -40,6 +40,9 @@ export default function HomeTab(): JSX.Element {
             {APP_NAME} · {ROUTE_LABEL}
           </Text>
           <Text variant="display">{lead.title}</Text>
+          <Text variant="caption" tone="muted">
+            Relocant подсказывает. Это информация, не приказ. Сейчас здесь только Сербия.
+          </Text>
           <Text>{lead.body}</Text>
           <Text variant="caption" tone="muted">
             {HOUSEHOLD_LABEL[progress.household]}

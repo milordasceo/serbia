@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Screen } from "@/components/Screen";
 import { Button, Card, StageRail, Text } from "@/components/ui";
-import { HOUSEHOLD_LABEL, STAGES } from "@/content/quest";
+import { HOUSEHOLD_LABEL, STAGE_LEAD, STAGES } from "@/content/quest";
 import {
   APP_NAME,
   ROUTE_LABEL,
@@ -14,7 +14,6 @@ import {
   homeFocus,
   openStage,
   stepCursor,
-  whyShortOf,
 } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
 import { color, radius, space } from "@/theme";
@@ -28,6 +27,7 @@ export default function HomeTab(): JSX.Element {
   const days = daysToDepart(progress);
   const cursor = current ? stepCursor(viewer, progress, current) : null;
   const whole = counts(progress);
+  const lead = STAGE_LEAD[stage];
 
   return (
     <Screen>
@@ -35,9 +35,10 @@ export default function HomeTab(): JSX.Element {
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.md }}>
         <View style={{ flex: 1, gap: 6 }}>
           <Text variant="caption" tone="faint">
-            {APP_NAME}
+            {APP_NAME} · {ROUTE_LABEL}
           </Text>
-          <Text variant="display">{ROUTE_LABEL}</Text>
+          <Text variant="display">{lead.title}</Text>
+          <Text>{lead.body}</Text>
           <Text variant="caption" tone="muted">
             {HOUSEHOLD_LABEL[progress.household]}
             {" · "}
@@ -75,10 +76,9 @@ export default function HomeTab(): JSX.Element {
         <Animated.View entering={FadeInDown.duration(280)} style={{ gap: space.md }}>
           <Card>
             <Text variant="caption" tone="faint">
-              {STAGES.find((item) => item.id === current.phase)?.label}
+              Сейчас одно дело
             </Text>
             <Text variant="title">{current.title}</Text>
-            <Text>{whyShortOf(current)}</Text>
             <Link href={`/step/${current.id}`} asChild>
               <Button label="Открыть" />
             </Link>

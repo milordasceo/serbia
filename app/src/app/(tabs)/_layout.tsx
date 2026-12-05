@@ -22,7 +22,7 @@ export default function TabsLayout(): JSX.Element {
   if (!ready) {
     return <View style={{ flex: 1, backgroundColor: color.bg }} />;
   }
-  if (!progress.session) {
+  if (!progress.session || !progress.place) {
     return <Redirect href="/login" />;
   }
   if (!progress.onboarded) {

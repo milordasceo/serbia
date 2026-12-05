@@ -10,30 +10,17 @@ import {
   actionsOf,
   briefOf,
   canActOnStep,
-  completeStep,
   counts,
   depsMet,
-  homeFocus,
   isStepPassed,
   matchesViewer,
   missingDeps,
   showBasisPicker,
-  skipStep,
   stepCursor,
   whyShortOf,
 } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
 import { space } from "@/theme";
-
-function Block({ title, body }: { title: string; body: string }): JSX.Element | null {
-  if (!body) return null;
-  return (
-    <View style={{ gap: 4 }}>
-      <Text variant="heading">{title}</Text>
-      <Text>{body}</Text>
-    </View>
-  );
-}
 
 export default function StepScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,14 +53,10 @@ export default function StepScreen(): JSX.Element {
   const blocked = missingDeps(step, progress);
   const preview = own && !depsOk && blocked[0];
   const whole = counts(progress);
-  const focus = homeFocus(viewer, progress);
-  const ahead = focus.current?.id === step.id ? focus.next : focus.current;
-  const cost = step.costHint && step.costHint !== "обычно 0" ? step.costHint : "";
 
   async function finish(kind: "done" | "skip") {
     if (busy || !own || (kind === "done" ? !ready : !depsOk)) return;
     setBusy(true);
-    const after = kind === "skip" ? skipStep(progress, step) : completeStep(progress, step);
     try {
       if (kind === "skip") await skipAndFlush(step);
       else await completeAndFlush(step);
@@ -81,8 +64,7 @@ export default function StepScreen(): JSX.Element {
     } catch {
       // persist already attempted
     }
-    const nxt = homeFocus(viewer, after).current;
-    router.replace(nxt && nxt.id !== step.id ? `/step/${nxt.id}` : "/");
+    router.replace("/");
   }
 
   return (
@@ -96,33 +78,21 @@ export default function StepScreen(): JSX.Element {
         </Text>
         <Text variant="display">{step.title}</Text>
         <Text>{whyShortOf(step)}</Text>
-        {ahead ? <Text tone="muted">После этого: {ahead.title}</Text> : <Text tone="muted">После этого открытых шагов нет.</Text>}
       </View>
 
       {preview ? <Text tone="muted">Сначала: {preview.title}</Text> : null}
 
       {own && depsOk ? (
-        <View style={{ gap: space.lg }}>
-          <Block title="Что подготовить" body={brief.prep} />
-          <View style={{ gap: 6 }}>
-            <Text variant="heading">По порядку</Text>
-            {actions.map((line, index) => (
-              <Text key={`${step.id}-${index}`}>
-                {index + 1}. {line}
-              </Text>
-            ))}
-          </View>
-          <Block title="Сколько это занимает" body={[brief.time, cost].filter(Boolean).join(" · ")} />
-          <Block title="Частая ошибка" body={brief.mistake} />
-          {step.extraTips?.length ? (
-            <View style={{ gap: 4 }}>
-              <Text variant="heading">Имейте в виду</Text>
-              {step.extraTips.map((tip) => (
-                <Text key={tip}>{tip}</Text>
-              ))}
-            </View>
-          ) : null}
-          <Block title="Готово, когда" body={brief.done} />
+        <View style={{ gap: space.md }}>
+          <Text variant="heading">Что сделать</Text>
+          {actions.map((line, index) => (
+            <Text key={`${step.id}-${index}`}>
+              {index + 1}. {line}
+            </Text>
+          ))}
+          {brief.time ? <Text tone="muted">{brief.time}</Text> : null}
+          {brief.mistake ? <Text>Частая ошибка: {brief.mistake}</Text> : null}
+          {brief.done ? <Text tone="muted">{brief.done}</Text> : null}
         </View>
       ) : null}
 
@@ -145,7 +115,7 @@ export default function StepScreen(): JSX.Element {
       {own && depsOk && !passed ? (
         <View style={{ gap: space.sm }}>
           <Button
-            label={busy ? "Записываем…" : "Сделано, идём дальше"}
+            label={busy ? "Записываем…" : "Готово"}
             disabled={busy || !ready}
             onPress={() => finish("done")}
           />

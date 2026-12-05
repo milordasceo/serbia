@@ -9,13 +9,13 @@ import {
 } from "react";
 import * as FileSystem from "expo-file-system/legacy";
 
-import type { CityId, Household, VnzhBasis, VnzhStatus } from "@/content/ids";
+import type { CityId, Household, Place, VnzhBasis, VnzhStatus } from "@/content/ids";
 import type { Quest } from "@/content/quest";
 import {
   LOCAL_STORE_FILE,
   completeStep,
   emptyProgress,
-  enterAs,
+  openRoute,
   setHousehold as applyHousehold,
   finishOnboarding,
   loadProgress,
@@ -49,7 +49,7 @@ type MarathonValue = {
   setNote: (id: string, text: string) => void;
   toggle: (step: Quest, index: number) => void;
   login: (username: string, password: string) => boolean;
-  enter: (household: Household) => void;
+  enter: (brief: { place: Place; household: Household; city: CityId }) => void;
   setHousehold: (household: Household) => void;
   logout: () => void;
   onboard: (withFamily: boolean) => void;
@@ -186,9 +186,9 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     return ok;
   }, []);
 
-  const enter = useCallback((household: Household) => {
+  const enter = useCallback((brief: { place: Place; household: Household; city: CityId }) => {
     setProgress((current) => {
-      const next = enterAs(current ?? emptyProgress(), household);
+      const next = openRoute(current ?? emptyProgress(), brief);
       void writeProgress(next);
       return next;
     });

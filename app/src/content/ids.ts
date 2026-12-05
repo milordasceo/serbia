@@ -4,6 +4,8 @@ export type StageId = "before" | "arrival" | "residence" | "life";
 export type PersonRole = "you" | "group" | "child";
 export type ViewerId = "you" | "guest";
 export type Household = "solo" | "couple" | "child";
+/** home = still before the flight. there = already in Serbia. */
+export type Place = "home" | "there";
 export type VnzhStatus =
   | "collecting"
   | "booked"

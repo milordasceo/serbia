@@ -5,6 +5,7 @@ import {
   CITIES,
   type CityId,
   type Household,
+  type Place,
   type StageId,
   type ViewerId,
   type VnzhBasis,
@@ -28,6 +29,8 @@ export type Progress = {
   session: ViewerId | null;
   /** Who is moving. Child steps exist only for "child". */
   household: Household;
+  /** Null until the opening questions are answered. */
+  place: Place | null;
   vnzh: VnzhStatus;
   basis: VnzhBasis | null;
   city: CityId | null;
@@ -83,6 +86,7 @@ export function emptyProgress(): Progress {
     profile: "you",
     session: null,
     household: "solo",
+    place: null,
     vnzh: "collecting",
     basis: null,
     city: null,
@@ -250,6 +254,10 @@ function parseHousehold(raw: unknown): Household {
   return raw === "couple" || raw === "child" ? raw : "solo";
 }
 
+function parsePlace(raw: unknown): Place | null {
+  return raw === "home" || raw === "there" ? raw : null;
+}
+
 function parseVnzh(raw: unknown): VnzhStatus {
   if (raw === "none") return "collecting";
   if (raw === "filed") return "submitted";
@@ -283,6 +291,7 @@ export function parseProgress(raw: unknown): Progress {
     profile,
     session,
     household: parseHousehold(value.household),
+    place: parsePlace(value.place),
     vnzh,
     basis: parseBasis(value.basis),
     city: parseCity(value.city),
@@ -379,6 +388,7 @@ export function serializeProgress(progress: Progress): string {
     profile: progress.profile,
     session: progress.session,
     household: progress.household,
+    place: progress.place,
     vnzh: progress.vnzh,
     basis: progress.basis,
     city: progress.city,
@@ -516,6 +526,42 @@ export function enterAs(progress: Progress, household: Household): Progress {
 export function setHousehold(progress: Progress, household: Household): Progress {
   if (progress.household === household) return progress;
   return { ...progress, household, familyOn: household !== "solo" };
+}
+
+function passPhase(progress: Progress, phase: StageId): Progress {
+  let next = progress;
+  for (let guard = 0; guard < 8; guard++) {
+    let moved = false;
+    for (const quest of QUESTS) {
+      if (quest.phase !== phase || !questApplies(quest, next) || isStepPassed(next, quest.id)) continue;
+      const after = skipStep(next, quest);
+      if (after === next) continue;
+      next = after;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return next;
+}
+
+/** Opening answers. Already in Serbia skips the packing stage. */
+export function openRoute(
+  progress: Progress,
+  brief: { place: Place; household: Household; city: CityId },
+): Progress {
+  const started = finishOnboarding(
+    {
+      ...progress,
+      session: "you",
+      profile: "you",
+      household: brief.household,
+      place: brief.place,
+      city: brief.city,
+      familyOn: brief.household !== "solo",
+    },
+    brief.household !== "solo",
+  );
+  return brief.place === "there" ? passPhase(started, "before") : started;
 }
 
 export function loginProgress(progress: Progress, username: string, password: string): Progress | null {

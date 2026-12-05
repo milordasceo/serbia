@@ -120,6 +120,7 @@ const {
   briefOf,
   actingViewer,
   enterAs,
+  openRoute,
   setHousehold,
 } = require(path.join(out, "lib/marathon.js"));
 
@@ -812,6 +813,22 @@ test("apostille is not a required quest", () => {
     false,
   );
   assert.ok(QUESTS.some((quest) => /Апостиль не нужен/i.test(quest.why)));
+});
+
+test("opening answers set the route: still home stays in packing, already there skips it", () => {
+  const home = openRoute(emptyProgress(), { place: "home", household: "solo", city: "belgrade" });
+  assert.equal(home.place, "home");
+  assert.equal(home.city, "belgrade");
+  assert.equal(home.onboarded, true);
+  assert.equal(openStage(home, "you"), "before");
+  assert.equal(isStepPassed(home, "family-depart-date"), false);
+  const there = openRoute(emptyProgress(), { place: "there", household: "child", city: "novi-sad" });
+  assert.equal(there.place, "there");
+  assert.equal(there.household, "child");
+  assert.equal(openStage(there, "you"), "arrival");
+  assert.equal(isStepPassed(there, "family-depart-date"), true);
+  assert.equal(isStepPassed(there, "pack-ivan"), true);
+  assert.equal(parseProgress({ onboarded: true, session: "you" }).place, null);
 });
 
 test("every step has a visible brief: prep, time, mistake, done", () => {

@@ -97,7 +97,9 @@ test("home is one current tile with Открыть, not a feed", () => {
   assert.match(home, /Открыть/);
   assert.match(home, /Дальше:/);
   assert.match(home, /StageRail/);
+  assert.match(home, /STAGE_LEAD/);
   assert.match(home, /весь путь/);
+  assert.equal(home.includes("whyShortOf"), false);
   assert.match(home, /Пак Сербия на этом профиле пройден/);
   assert.equal(home.includes("setProfile"), false);
   assert.equal(home.includes("Закрыть шаг"), false);
@@ -112,13 +114,12 @@ test("step screen has whyShort, Готово, skip, Подробнее; no artic
   assert.match(step, /whyShortOf/);
   assert.match(step, /canActOnStep/);
   assert.match(step, /showBasisPicker/);
-  assert.match(step, /Готово, когда/);
-  assert.match(step, /Что подготовить/);
-  assert.match(step, /По порядку/);
+  assert.match(step, /Что сделать/);
   assert.match(step, /Частая ошибка/);
   assert.match(step, /Весь путь/);
-  assert.match(step, /После этого/);
-  assert.match(step, /Сделано, идём дальше/);
+  assert.equal(step.includes("Что подготовить"), false);
+  assert.equal(step.includes("Сделано, идём дальше"), false);
+  assert.equal(step.includes("После этого"), false);
   assert.match(step, /Не относится ко мне/);
   assert.match(step, /Подробнее/);
   assert.match(step, /completeAndFlush/);

@@ -3,7 +3,7 @@ import { useState, type JSX } from "react";
 import { Linking, Pressable, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Button, Chip, StageRail, Text } from "@/components/ui";
+import { Button, Chip, Field, StageRail, Text } from "@/components/ui";
 import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
 import { applyUpdateIfAny } from "@/lib/apply-update";
 import {
@@ -12,9 +12,11 @@ import {
   canActOnStep,
   counts,
   depsMet,
+  factHint,
   isStepPassed,
   matchesViewer,
   missingDeps,
+  parseUserDate,
   showBasisPicker,
   stepCursor,
   whyShortOf,
@@ -22,12 +24,50 @@ import {
 import { useMarathon } from "@/lib/marathon-store";
 import { space } from "@/theme";
 
+function toInput(iso: string | null): string {
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year}`;
+}
+
+function DateFact({
+  label,
+  placeholder,
+  stored,
+  onCommit,
+}: {
+  label: string;
+  placeholder: string;
+  stored: string | null;
+  onCommit: (iso: string | null) => void;
+}): JSX.Element {
+  const [text, setText] = useState(toInput(stored));
+  const broken = text.trim().length > 0 && !parseUserDate(text);
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="heading">{label}</Text>
+      <Field
+        value={text}
+        placeholder={placeholder}
+        keyboardType="numbers-and-punctuation"
+        onChangeText={(next) => {
+          setText(next);
+          const parsed = parseUserDate(next);
+          if (parsed) onCommit(parsed);
+          else if (!next.trim()) onCommit(null);
+        }}
+      />
+      {broken ? <Text tone="muted">Нужна дата как {placeholder}.</Text> : null}
+    </View>
+  );
+}
+
 export default function StepScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const key = typeof id === "string" ? id : "";
   const found = questById(key);
-  const { progress, completeAndFlush, skipAndFlush, setBasis } = useMarathon();
+  const { progress, completeAndFlush, skipAndFlush, setBasis, setDepart, setPassportUntil } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const [busy, setBusy] = useState(false);
 
@@ -53,6 +93,8 @@ export default function StepScreen(): JSX.Element {
   const blocked = missingDeps(step, progress);
   const preview = own && !depsOk && blocked[0];
   const whole = counts(progress);
+  const hint = factHint(step, progress);
+  const asksDate = step.id === "family-depart-date" || step.id === "pack-passports";
 
   async function finish(kind: "done" | "skip") {
     if (busy || !own || (kind === "done" ? !ready : !depsOk)) return;
@@ -81,6 +123,14 @@ export default function StepScreen(): JSX.Element {
       </View>
 
       {preview ? <Text tone="muted">Сначала: {preview.title}</Text> : null}
+
+      {step.id === "family-depart-date" ? (
+        <DateFact label="День вылета" placeholder="12.06.2026" stored={progress.departAt} onCommit={setDepart} />
+      ) : null}
+      {step.id === "pack-passports" ? (
+        <DateFact label="Загран действует до" placeholder="12.06.2028" stored={progress.passportUntil} onCommit={setPassportUntil} />
+      ) : null}
+      {hint ? <Text>{hint}</Text> : null}
 
       {own && depsOk ? (
         <View style={{ gap: space.md }}>
@@ -119,9 +169,11 @@ export default function StepScreen(): JSX.Element {
             disabled={busy || !ready}
             onPress={() => finish("done")}
           />
-          <Pressable accessibilityRole="button" onPress={() => finish("skip")}>
-            <Text tone="muted">Не относится ко мне</Text>
-          </Pressable>
+          {asksDate ? null : (
+            <Pressable accessibilityRole="button" onPress={() => finish("skip")}>
+              <Text tone="muted">Не относится ко мне</Text>
+            </Pressable>
+          )}
         </View>
       ) : null}
 

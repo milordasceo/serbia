@@ -26,6 +26,7 @@ import {
   setBasis,
   setCity,
   setDepartAt,
+  setPassportUntil,
   setQuestNote,
   setQuestStatus,
   skipStep,
@@ -46,6 +47,7 @@ type MarathonValue = {
   setBasis: (basis: VnzhBasis) => void;
   setCity: (city: CityId) => void;
   setDepart: (value: string | null) => void;
+  setPassportUntil: (value: string | null) => void;
   setNote: (id: string, text: string) => void;
   toggle: (step: Quest, index: number) => void;
   login: (username: string, password: string) => boolean;
@@ -218,6 +220,14 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setPassport = useCallback((value: string | null) => {
+    setProgress((current) => {
+      const next = setPassportUntil(current ?? emptyProgress(), value);
+      void writeProgress(next);
+      return next;
+    });
+  }, []);
+
   const onboard = useCallback((withFamily: boolean) => {
     setProgress((current) => {
       const next = finishOnboarding(current ?? emptyProgress(), withFamily);
@@ -246,6 +256,7 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
       setBasis: setBasisChoice,
       setCity: setCityChoice,
       setDepart,
+      setPassportUntil: setPassport,
       setNote,
       toggle,
       login,
@@ -255,7 +266,7 @@ export function MarathonProvider({ children }: { children: ReactNode }) {
       onboard,
       resetMine,
     }),
-    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setNote, toggle, login, enter, setHouseholdChoice, logout, onboard, resetMine],
+    [progress, complete, completeAndFlush, skipAndFlush, mark, setStatus, setBasisChoice, setCityChoice, setDepart, setPassport, setNote, toggle, login, enter, setHouseholdChoice, logout, onboard, resetMine],
   );
 
   return <MarathonContext.Provider value={value}>{children}</MarathonContext.Provider>;
@@ -275,6 +286,7 @@ export function useMarathon(): MarathonValue {
       setBasis: () => undefined,
       setCity: () => undefined,
       setDepart: () => undefined,
+      setPassportUntil: () => undefined,
       setNote: () => undefined,
       toggle: () => undefined,
       login: () => false,

@@ -123,6 +123,9 @@ test("step screen has whyShort, Готово, skip, Подробнее; no artic
   assert.match(step, /Не относится ко мне/);
   assert.match(step, /Подробнее/);
   assert.match(step, /completeAndFlush/);
+  assert.match(step, /setDepart/);
+  assert.match(step, /setPassportUntil/);
+  assert.match(step, /12\.06\.2026/);
   assert.equal(step.includes("ArticleCard"), false);
   assert.equal(step.includes("square-outline"), false);
   assert.equal(step.includes("Зачем"), false);

@@ -39,7 +39,10 @@ export type Progress = {
   checks: Record<string, boolean[]>;
   familyOn: boolean;
   onboarded: boolean;
+  /** Flight day, YYYY-MM-DD. The 30 visa-free days are counted from this. */
   departAt: string | null;
+  /** Foreign-passport expiry, YYYY-MM-DD. Must cover the 30 days after arrival. */
+  passportUntil: string | null;
   milestones: Record<string, string>;
 };
 
@@ -96,8 +99,94 @@ export function emptyProgress(): Progress {
     familyOn: true,
     onboarded: false,
     departAt: null,
+    passportUntil: null,
     milestones: {},
   };
+}
+
+const MONTHS_RU = [
+  "января", "февраля", "марта", "апреля", "мая", "июня",
+  "июля", "августа", "сентября", "октября", "ноября", "декабря",
+];
+
+/** Day.month.year or YYYY-MM-DD. Anything else is not a date. */
+export function parseUserDate(raw: string): string | null {
+  const text = raw.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const ru = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  const year = iso ? Number(iso[1]) : ru ? Number(ru[3]) : 0;
+  const month = iso ? Number(iso[2]) : ru ? Number(ru[2]) : 0;
+  const day = iso ? Number(iso[3]) : ru ? Number(ru[1]) : 0;
+  if (!iso && !ru) return null;
+  if (year < 2024 || year > 2040 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const at = new Date(Date.UTC(year, month - 1, day));
+  if (at.getUTCFullYear() !== year || at.getUTCMonth() !== month - 1 || at.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+export function formatRuDate(iso: string): string {
+  const parsed = parseUserDate(iso);
+  if (!parsed) return iso;
+  const [year, month, day] = parsed.split("-").map(Number);
+  return `${day} ${MONTHS_RU[month - 1]} ${year}`;
+}
+
+/** Last of the 30 visa-free days if entry is on `iso`. */
+export function visaFreeUntil(iso: string): string {
+  const parsed = parseUserDate(iso);
+  if (!parsed) return iso;
+  const [year, month, day] = parsed.split("-").map(Number);
+  const at = new Date(Date.UTC(year, month - 1, day + 30));
+  const y = at.getUTCFullYear();
+  const m = String(at.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(at.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function stayCovered(depart: string, passport: string): boolean {
+  return passport >= visaFreeUntil(depart);
+}
+
+/** Steps that are a recorded fact, not a tap. Skip still works for "already there". */
+export function factOk(quest: Quest, progress: Progress): boolean {
+  if (quest.id === "family-depart-date") {
+    if (!progress.departAt) return false;
+    if (progress.passportUntil && !stayCovered(progress.departAt, progress.passportUntil)) return false;
+    return true;
+  }
+  if (quest.id === "pack-passports") {
+    if (!progress.passportUntil) return false;
+    if (progress.departAt && !stayCovered(progress.departAt, progress.passportUntil)) return false;
+    return true;
+  }
+  return true;
+}
+
+export function factHint(quest: Quest, progress: Progress): string | null {
+  if (quest.id === "family-depart-date") {
+    if (!progress.departAt) {
+      return "Напишите день, когда садитесь в самолёт: 12.06.2026. Пока даты нет, «Готово» ничего не сделает.";
+    }
+    const stay = formatRuDate(visaFreeUntil(progress.departAt));
+    const flight = `Вылет ${formatRuDate(progress.departAt)}. Если въехать в этот день, 30 дней без визы кончаются ${stay}.`;
+    if (progress.passportUntil && !stayCovered(progress.departAt, progress.passportUntil)) {
+      return `${flight} Загран до ${formatRuDate(progress.passportUntil)} этого не покрывает. Сдвиньте вылет или поправьте срок на шаге «Срок заграна».`;
+    }
+    return flight;
+  }
+  if (quest.id === "pack-passports") {
+    if (!progress.passportUntil) {
+      return "Напишите, до какого числа действует загран: 12.06.2028. Пока срока нет, шаг не закрывается.";
+    }
+    const until = formatRuDate(progress.passportUntil);
+    if (!progress.departAt) return `Загран до ${until}. Дату вылета запишите отдельно, чтобы сверить эти 30 дней.`;
+    const stay = formatRuDate(visaFreeUntil(progress.departAt));
+    if (!stayCovered(progress.departAt, progress.passportUntil)) {
+      return `Загран до ${until}. 30 дней после вылета ${formatRuDate(progress.departAt)} кончаются ${stay}. Этот срок короче: шаг закроется, когда загран дотянет хотя бы до ${stay}.`;
+    }
+    return `Загран до ${until}. Это дольше, чем 30 дней после вылета.`;
+  }
+  return null;
 }
 
 export function isLifeAnchored(vnzh: VnzhStatus): boolean {
@@ -300,7 +389,8 @@ export function parseProgress(raw: unknown): Progress {
     checks: parseChecks(value.checks),
     familyOn: value.familyOn === false ? false : true,
     onboarded: value.onboarded === true,
-    departAt: typeof value.departAt === "string" && value.departAt.length >= 8 ? value.departAt.slice(0, 10) : null,
+    departAt: typeof value.departAt === "string" ? parseUserDate(value.departAt) : null,
+    passportUntil: typeof value.passportUntil === "string" ? parseUserDate(value.passportUntil) : null,
     milestones: parseMilestones(value.milestones),
   };
 }
@@ -398,6 +488,7 @@ export function serializeProgress(progress: Progress): string {
     familyOn: progress.familyOn,
     onboarded: progress.onboarded,
     departAt: progress.departAt,
+    passportUntil: progress.passportUntil,
     milestones: progress.milestones,
   });
 }
@@ -452,6 +543,7 @@ export function setCity(progress: Progress, city: CityId): Progress {
 }
 
 export function setQuestStatus(progress: Progress, quest: Quest, status: QuestStatus): Progress {
+  if (status === "done" && !factOk(quest, progress)) return progress;
   if (quest.id === "basis" && status === "done" && progress.basis === null) return progress;
   if ((status === "done" || status === "skipped") && !depsMet(quest, progress) && !isStepPassed(progress, quest.id)) {
     return progress;
@@ -584,9 +676,15 @@ export function finishOnboarding(progress: Progress, withFamily: boolean): Progr
 }
 
 export function setDepartAt(progress: Progress, departAt: string | null): Progress {
-  const next = departAt && departAt.length >= 8 ? departAt.slice(0, 10) : null;
+  const next = departAt ? parseUserDate(departAt) : null;
   if (progress.departAt === next) return progress;
   return { ...progress, departAt: next };
+}
+
+export function setPassportUntil(progress: Progress, passportUntil: string | null): Progress {
+  const next = passportUntil ? parseUserDate(passportUntil) : null;
+  if (progress.passportUntil === next) return progress;
+  return { ...progress, passportUntil: next };
 }
 
 export function daysToDepart(progress: Progress, now = new Date()): number | null {
@@ -754,6 +852,7 @@ export function showBasisPicker(quest: Quest, progress: Progress, viewer: Viewer
 export function canActOnStep(quest: Quest, progress: Progress): boolean {
   if (!depsMet(quest, progress)) return false;
   if (quest.id === "basis" && progress.basis === null) return false;
+  if (!factOk(quest, progress)) return false;
   return true;
 }
 

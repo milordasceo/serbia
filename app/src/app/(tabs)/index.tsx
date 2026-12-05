@@ -11,9 +11,11 @@ import {
   ROUTE_LABEL,
   counts,
   daysToDepart,
+  formatRuDate,
   homeFocus,
   openStage,
   stepCursor,
+  visaFreeUntil,
 } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
 import { color, radius, space } from "@/theme";
@@ -46,10 +48,18 @@ export default function HomeTab(): JSX.Element {
             {cursor ? ` · шаг ${cursor.n} из ${cursor.m} в этом этапе` : ""}
             {` · весь путь ${whole.done} из ${whole.total}`}
           </Text>
-          {days !== null ? (
-            <Text variant="caption" tone="muted">
-              до вылета {days} дн.
+          {progress.departAt ? (
+            <Text>
+              Вылет {formatRuDate(progress.departAt)}. 30 дней с въезда в этот день кончаются{" "}
+              {formatRuDate(visaFreeUntil(progress.departAt))}.
+              {days !== null ? ` До вылета ${days} дн.` : ""}
             </Text>
+          ) : null}
+          {progress.passportUntil ? (
+            <Text>Загран до {formatRuDate(progress.passportUntil)}.</Text>
+          ) : null}
+          {progress.departAt && progress.passportUntil && progress.passportUntil < visaFreeUntil(progress.departAt) ? (
+            <Text>Загран короче этих 30 дней. Поправьте срок или день вылета, пока шаги не закроются.</Text>
           ) : null}
         </View>
         <Link href="/profile" asChild>

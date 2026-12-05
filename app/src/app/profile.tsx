@@ -11,7 +11,9 @@ import {
   APP_NAME,
   PACK_ACHIEVEMENTS,
   ROUTE_LABEL,
+  formatRuDate,
   isAchievementUnlocked,
+  visaFreeUntil,
 } from "@/lib/marathon";
 import { useMarathon } from "@/lib/marathon-store";
 import { space } from "@/theme";
@@ -30,7 +32,7 @@ const ROLES: Record<string, string> = {
 
 export default function ProfileScreen(): JSX.Element {
   const router = useRouter();
-  const { progress, setCity, setDepart, setStatus, logout, resetMine } = useMarathon();
+  const { progress, setCity, setStatus, logout, resetMine } = useMarathon();
   const viewer = progress.session ?? progress.profile;
 
   function onLogout() {
@@ -69,17 +71,17 @@ export default function ProfileScreen(): JSX.Element {
       </View>
 
       <View style={{ gap: space.sm }}>
-        <Text variant="heading">Дата вылета</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {["2026-10-01", "2026-11-01", "2026-12-01"].map((day) => (
-            <Chip
-              key={day}
-              label={day}
-              active={progress.departAt === day}
-              onPress={() => setDepart(progress.departAt === day ? null : day)}
-            />
-          ))}
-        </View>
+        <Text variant="heading">Ваши даты</Text>
+        <Text>
+          {progress.departAt
+            ? `Вылет ${formatRuDate(progress.departAt)}. 30 дней с въезда кончаются ${formatRuDate(visaFreeUntil(progress.departAt))}.`
+            : "Дата вылета ещё не записана. Она пишется на шаге «Дата вылета», не выбирается из чужих дней."}
+        </Text>
+        <Text>
+          {progress.passportUntil
+            ? `Загран действует до ${formatRuDate(progress.passportUntil)}.`
+            : "Срок заграна ещё не записан. Он пишется на шаге «Срок заграна»."}
+        </Text>
       </View>
 
       <View style={{ gap: space.sm }}>

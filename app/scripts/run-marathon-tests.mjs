@@ -122,11 +122,19 @@ const {
   enterAs,
   openRoute,
   setHousehold,
+  setDepartAt,
+  setPassportUntil,
+  parseUserDate,
+  visaFreeUntil,
 } = require(path.join(out, "lib/marathon.js"));
+
+function withFacts(progress) {
+  return setPassportUntil(setDepartAt(progress, "2026-10-01"), "2028-01-01");
+}
 
 test("progress survives a restart through the same JSON the store writes", () => {
   assert.equal(LOCAL_STORE_FILE, "quest-status.json");
-  const first = completeStep(setCity(setBasis(emptyProgress(), "ip"), "belgrade"), QUESTS[0]);
+  const first = completeStep(withFacts(setCity(setBasis(emptyProgress(), "ip"), "belgrade")), QUESTS[0]);
   const noted = setQuestNote(first, QUESTS[0].id, "кабинет 3");
   const disk = serializeProgress(noted);
   const restarted = loadProgress(disk);
@@ -141,7 +149,7 @@ test("progress survives a restart through the same JSON the store writes", () =>
 test("local store round-trips without an account", () => {
   assert.equal(LOCAL_STORE_FILE, "quest-status.json");
   const saved = serializeProgress(
-    completeStep(emptyProgress(), QUESTS[0], "2026-09-05"),
+    completeStep(withFacts(emptyProgress()), QUESTS[0], "2026-09-05"),
   );
   const loaded = loadProgress(saved);
   assert.equal(loaded.profile, "you");
@@ -165,7 +173,7 @@ test("quest status is in progress store, not on content objects", () => {
   assert.equal("done" in first, false);
   assert.equal(questStatus(emptyProgress(), first.id), "todo");
   const progress = emptyProgress();
-  const next = completeStep(progress, first, "2026-09-05");
+  const next = completeStep(withFacts(progress), first, "2026-09-05");
   assert.equal(questStatus(progress, first.id), "todo");
   assert.equal(questStatus(next, first.id), "done");
   const doing = setQuestStatus(emptyProgress(), first, "doing");
@@ -352,6 +360,7 @@ test("a child's bag keeps Сборы open; solo packing opens Прилёт", () 
 });
 
 function completeMatching(progress, pred) {
+  progress = withFacts(progress);
   let moved = true;
   while (moved) {
     moved = false;
@@ -579,8 +588,9 @@ test("catalog is a short route, not a hundred scraped steps", () => {
 });
 
 test("counts move when a step is closed", () => {
-  const before = counts(emptyProgress());
-  const after = counts(completeStep(emptyProgress(), QUESTS[0], "2026-09-05"));
+  const base = withFacts(emptyProgress());
+  const before = counts(base);
+  const after = counts(completeStep(base, QUESTS[0], "2026-09-05"));
   assert.equal(after.done, before.done + 1);
   assert.equal(after.total, before.total);
   assert.ok(after.total >= 24 && after.total <= 40);
@@ -629,9 +639,10 @@ test("homeFocus returns at most one current step plus a distinct next", () => {
 });
 
 test("completeStep on the current step changes what Home would show next", () => {
-  const before = homeFocus("you", emptyProgress());
+  const base = withFacts(emptyProgress());
+  const before = homeFocus("you", base);
   assert.ok(before.current);
-  const progress = completeStep(emptyProgress(), before.current);
+  const progress = completeStep(base, before.current);
   const after = homeFocus("you", progress);
   assert.notEqual(after.current?.id ?? null, before.current.id);
   if (before.next && after.current) {
@@ -709,8 +720,10 @@ test("skip advances the queue like done; Готово ignores unchecked actions"
   assert.equal(isStepDone(skipped, before.current.id), false);
   const afterSkip = homeFocus("you", skipped);
   assert.notEqual(afterSkip.current?.id ?? null, before.current.id);
-  const done = completeStep(emptyProgress(), before.current);
-  assert.equal(isStepDone(done, before.current.id), true);
+  const base = withFacts(emptyProgress());
+  const open = homeFocus("you", base);
+  const done = completeStep(base, open.current);
+  assert.equal(isStepDone(done, open.current.id), true);
   assert.notEqual(homeFocus("you", done).current?.id ?? null, before.current.id);
 });
 
@@ -813,6 +826,28 @@ test("apostille is not a required quest", () => {
     false,
   );
   assert.ok(QUESTS.some((quest) => /Апостиль не нужен/i.test(quest.why)));
+});
+
+test("departure and passport are dates, and Готово does nothing until they cover the 30 days", () => {
+  const date = QUESTS.find((quest) => quest.id === "family-depart-date");
+  const pass = QUESTS.find((quest) => quest.id === "pack-passports");
+  assert.equal(canActOnStep(date, emptyProgress()), false);
+  assert.equal(questStatus(completeStep(emptyProgress(), date), date.id), "todo");
+  const dated = setDepartAt(emptyProgress(), "12.06.2026");
+  assert.equal(dated.departAt, "2026-06-12");
+  assert.equal(visaFreeUntil(dated.departAt), "2026-07-12");
+  assert.equal(canActOnStep(date, dated), true);
+  assert.equal(questStatus(completeStep(dated, date), date.id), "done");
+  const short = setPassportUntil(dated, "20.06.2026");
+  assert.equal(canActOnStep(date, short), false);
+  assert.equal(canActOnStep(pass, short), false);
+  assert.equal(questStatus(completeStep(short, pass), pass.id), "todo");
+  const covered = setPassportUntil(dated, "01.01.2028");
+  assert.equal(canActOnStep(pass, covered), true);
+  assert.equal(questStatus(completeStep(covered, pass), pass.id), "done");
+  assert.equal(parseUserDate("31.02.2026"), null);
+  assert.equal(loadProgress(serializeProgress(covered)).passportUntil, "2028-01-01");
+  assert.equal(skipStep(emptyProgress(), date) === emptyProgress() ? false : isStepPassed(skipStep(emptyProgress(), date), date.id), true);
 });
 
 test("opening answers set the route: still home stays in packing, already there skips it", () => {

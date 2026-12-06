@@ -18,7 +18,6 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
-import { Frost } from "@/components/glass";
 import { color, radius, space, type } from "@/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -112,36 +111,6 @@ export const Button = forwardRef<View, {
   );
 });
 
-export function StageRail({
-  stages,
-  current,
-}: {
-  stages: { id: string; label: string }[];
-  current: string;
-}) {
-  return (
-    <View style={{ flexDirection: "row", gap: 6 }}>
-      {stages.map((stage) => {
-        const on = stage.id === current;
-        return (
-          <View key={stage.id} style={{ flex: 1, gap: 4 }}>
-            <View
-              style={{
-                height: 4,
-                borderRadius: radius.full,
-                backgroundColor: on ? color.primary : color.border,
-              }}
-            />
-            <Text variant="caption" tone={on ? "default" : "faint"}>
-              {stage.label}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 export function Card({
   children,
   muted,
@@ -152,13 +121,21 @@ export function Card({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <Frost
-      radius={radius.lg}
-      veil={muted ? "rgba(234,227,214,0.72)" : "rgba(255,252,246,0.62)"}
-      style={[{ padding: space.lg, gap: space.sm }, style]}
+    <View
+      style={[
+        {
+          backgroundColor: muted ? color.cardMuted : color.card,
+          borderColor: color.border,
+          borderWidth: 1,
+          borderRadius: radius.lg,
+          padding: space.lg,
+          gap: space.sm,
+        },
+        style,
+      ]}
     >
       {children}
-    </Frost>
+    </View>
   );
 }
 
@@ -194,7 +171,13 @@ export function Group({ title, children }: { title?: string; children: ReactNode
           {title}
         </Text>
       ) : null}
-      <Frost radius={radius.lg}>
+      <View
+        style={{
+          backgroundColor: color.card,
+          borderRadius: radius.lg,
+          overflow: "hidden",
+        }}
+      >
         {items.map((child, index) => (
           <View key={index}>
             {index > 0 ? (
@@ -209,7 +192,7 @@ export function Group({ title, children }: { title?: string; children: ReactNode
             <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>{child}</View>
           </View>
         ))}
-      </Frost>
+      </View>
     </View>
   );
 }

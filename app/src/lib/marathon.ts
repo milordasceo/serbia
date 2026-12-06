@@ -84,7 +84,7 @@ export const PACK_ACHIEVEMENTS: Achievement[] = [
 
 export const LOCAL_STORE_FILE = "quest-status.json";
 /** Until you say the app is ready, a save from another build opens on step 1. */
-export const REVIEW = "1.1.8";
+export const REVIEW = "1.1.11";
 
 const VNZH: VnzhStatus[] = VNZH_FLOW;
 const QUEST_STATUS_SET: QuestStatus[] = ["todo", "doing", "stuck", "done", "skipped"];

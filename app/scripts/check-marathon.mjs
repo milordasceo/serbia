@@ -60,9 +60,9 @@ test("existing screens are still in the tree", () => {
 test("tabs are four Relocant items", () => {
   const tabs = read("app", "(tabs)", "_layout.tsx");
   assert.match(tabs, /title: "Дом"/);
-  assert.match(tabs, /title: "Маршрут"/);
-  assert.match(tabs, /title: "Кто едет"/);
-  assert.match(tabs, /title: "Справка"/);
+  assert.match(tabs, /name="path" options=\{\{ href: null \}\}/);
+  assert.match(tabs, /name="family" options=\{\{ href: null \}\}/);
+  assert.match(tabs, /name="backpack"/);
   assert.equal(tabs.includes('title: "Главное"'), false);
   assert.equal(tabs.includes('title: "Гайд"'), false);
   assert.match(tabs, /isNew/);
@@ -96,10 +96,11 @@ test("home is one current tile with Открыть, not a feed", () => {
   assert.match(home, /homeFocus/);
   assert.match(home, /Открыть/);
   assert.match(home, /Дальше:/);
-  assert.match(home, /StageRail/);
-  assert.match(home, /STAGE_LEAD/);
+  assert.match(home, /Вся дорога/);
+  assert.match(home, /whyShortOf/);
   assert.match(home, /весь путь/);
-  assert.equal(home.includes("whyShortOf"), false);
+  assert.equal(home.includes("StageRail"), false);
+  assert.equal(home.includes("STAGE_LEAD"), false);
   assert.match(home, /Пак Сербия на этом профиле пройден/);
   assert.equal(home.includes("setProfile"), false);
   assert.equal(home.includes("Закрыть шаг"), false);

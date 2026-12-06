@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { Alert, Image, Linking, Pressable, TextInput, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
-import { Button, Chip, Group, StageRail, Text } from "@/components/ui";
+import { Button, Chip, Group, Text } from "@/components/ui";
 import { BASIS_OPTIONS, STAGES, questById } from "@/content/quest";
 import { askPhoto } from "@/lib/ask-model";
 import { applyUpdateIfAny } from "@/lib/apply-update";
@@ -267,7 +267,6 @@ export default function StepScreen(): JSX.Element {
   return (
     <Screen>
       <Button label="Назад" variant="ghost" size="sm" onPress={() => router.back()} style={{ alignSelf: "flex-start" }} />
-      <StageRail stages={STAGES} current={step.phase} />
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" tone="faint">

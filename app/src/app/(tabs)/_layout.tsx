@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
 import type { ComponentProps, JSX } from "react";
-import type { ColorValue } from "react-native";
-import { View } from "react-native";
+import { StyleSheet, View, type ColorValue } from "react-native";
 
+import { TabBarGlass } from "@/components/glass";
 import { useMarathon } from "@/lib/marathon-store";
 import { useNewItems } from "@/lib/new-items";
 import { color } from "@/theme";
@@ -36,9 +36,13 @@ export default function TabsLayout(): JSX.Element {
         tabBarActiveTintColor: color.text,
         tabBarInactiveTintColor: color.faint,
         sceneStyle: { backgroundColor: color.bg },
+        tabBarBackground: () => <TabBarGlass />,
         tabBarStyle: {
-          backgroundColor: color.bg,
-          borderTopColor: color.border,
+          position: "absolute",
+          backgroundColor: "transparent",
+          borderTopColor: "rgba(255,255,255,0.7)",
+          borderTopWidth: StyleSheet.hairlineWidth,
+          elevation: 0,
         },
       }}
     >

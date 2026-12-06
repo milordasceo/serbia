@@ -18,6 +18,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
+import { Frost } from "@/components/glass";
 import { color, radius, space, type } from "@/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -151,21 +152,13 @@ export function Card({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View
-      style={[
-        {
-          backgroundColor: muted ? color.cardMuted : color.card,
-          borderColor: color.border,
-          borderWidth: 1,
-          borderRadius: radius.lg,
-          padding: space.lg,
-          gap: space.sm,
-        },
-        style,
-      ]}
+    <Frost
+      radius={radius.lg}
+      veil={muted ? "rgba(234,227,214,0.72)" : "rgba(255,252,246,0.62)"}
+      style={[{ padding: space.lg, gap: space.sm }, style]}
     >
       {children}
-    </View>
+    </Frost>
   );
 }
 
@@ -201,13 +194,7 @@ export function Group({ title, children }: { title?: string; children: ReactNode
           {title}
         </Text>
       ) : null}
-      <View
-        style={{
-          backgroundColor: color.card,
-          borderRadius: radius.lg,
-          overflow: "hidden",
-        }}
-      >
+      <Frost radius={radius.lg}>
         {items.map((child, index) => (
           <View key={index}>
             {index > 0 ? (
@@ -222,7 +209,7 @@ export function Group({ title, children }: { title?: string; children: ReactNode
             <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>{child}</View>
           </View>
         ))}
-      </View>
+      </Frost>
     </View>
   );
 }

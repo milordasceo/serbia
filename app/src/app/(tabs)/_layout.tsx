@@ -35,7 +35,7 @@ export default function TabsLayout(): JSX.Element {
         headerShown: false,
         tabBarActiveTintColor: color.text,
         tabBarInactiveTintColor: color.faint,
-        sceneStyle: { backgroundColor: color.bg },
+        sceneStyle: { backgroundColor: "transparent" },
         tabBarBackground: () => <TabBarGlass />,
         tabBarStyle: {
           position: "absolute",

@@ -26,7 +26,7 @@ export default function RootLayout(): JSX.Element {
       <GlassRoot>
         <NewItemsProvider>
           <MarathonProvider>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
               <Stack.Screen name="login" />
               <Stack.Screen name="onboard" />
               <Stack.Screen name="(tabs)" />

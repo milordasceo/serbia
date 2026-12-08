@@ -1,5 +1,5 @@
 import { Link } from "expo-router";
-import type { JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { Pressable, View } from "react-native";
 
 import { NowTask } from "@/components/NowTask";
@@ -17,14 +17,37 @@ const PLAIN: Record<StageId, string> = {
   life: "Школа, транспорт и быт",
 };
 
+const ACK_MS = 4000;
+
+function ackLine(title: string, skipped: boolean, nextTitle: string | null): string {
+  const head = skipped ? `Пропущено: «${title}».` : `Закрыто: «${title}».`;
+  if (!nextTitle) return head;
+  return `${head} Теперь: «${nextTitle}».`;
+}
+
 export default function HomeTab(): JSX.Element {
   const { progress } = useMarathon();
   const viewer = progress.session ?? progress.profile;
   const stage = openStage(progress, viewer);
   const { current, next } = homeFocus(viewer, progress);
+  const [ack, setAck] = useState<{ title: string; skipped: boolean } | null>(null);
+  const [scrollKey, setScrollKey] = useState(0);
+
+  useEffect(() => {
+    if (!ack) return;
+    const timer = setTimeout(() => setAck(null), ACK_MS);
+    return () => clearTimeout(timer);
+  }, [ack]);
+
+  function onClosed(title: string, skipped: boolean) {
+    setAck({ title, skipped });
+    setScrollKey((key) => key + 1);
+  }
+
+  const line = ack ? ackLine(ack.title, ack.skipped, current?.title ?? null) : null;
 
   return (
-    <Screen>
+    <Screen scrollKey={scrollKey}>
       <View style={{ gap: 4 }}>
         <Text variant="caption" tone="faint">
           {APP_NAME} · {ROUTE_LABEL}
@@ -32,8 +55,14 @@ export default function HomeTab(): JSX.Element {
         <Text tone="muted">{PLAIN[stage]}</Text>
       </View>
 
+      {line ? (
+        <Text accessibilityLiveRegion="polite" accessibilityRole="alert">
+          {line}
+        </Text>
+      ) : null}
+
       {current ? (
-        <NowTask step={current} nextTitle={next?.title ?? null} />
+        <NowTask step={current} nextTitle={next?.title ?? null} onClosed={onClosed} />
       ) : (
         <View style={{ gap: space.md }}>
           <Text variant="title">Пак Сербия на этом профиле пройден</Text>

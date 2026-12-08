@@ -23,10 +23,10 @@ export default function TabsLayout(): JSX.Element {
 
   return (
     <Tabs
+      tabBar={() => null}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: color.bg },
-        tabBarStyle: { display: "none" },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Дом" }} />

@@ -12,15 +12,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
 
 import { color, radius, space, type } from "@/theme";
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Tone = "default" | "muted" | "faint" | "danger" | "inverse";
 type Variant = "display" | "title" | "heading" | "body" | "caption";
@@ -63,8 +56,6 @@ export const Button = forwardRef<View, {
   { label, variant = "primary", size = "md", disabled, onPress, style, ...rest },
   ref,
 ) {
-  const scale = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const padV = size === "sm" ? 8 : 14;
   const padH = size === "sm" ? 12 : 16;
   const bg =
@@ -76,20 +67,14 @@ export const Button = forwardRef<View, {
   const labelTone: Tone = variant === "primary" ? "inverse" : variant === "danger" ? "danger" : "default";
 
   return (
-    <AnimatedPressable
+    <Pressable
       ref={ref}
       {...rest}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      onPressIn={() => {
-        scale.value = withSpring(0.98, { damping: 18, stiffness: 280 });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, { damping: 18, stiffness: 280 });
-      }}
-      style={[
-        anim,
+      style={({ pressed }) => [
+        pressed && !disabled ? pressedStyle : null,
         {
           backgroundColor: bg,
           borderColor,
@@ -107,9 +92,12 @@ export const Button = forwardRef<View, {
       <Text variant={size === "sm" ? "caption" : "heading"} tone={labelTone}>
         {label}
       </Text>
-    </AnimatedPressable>
+    </Pressable>
   );
 });
+
+// Press feedback without react-native-reanimated: same 0.98 scale, applied while pressed.
+const pressedStyle = { transform: [{ scale: 0.98 }] };
 
 export function Card({
   children,

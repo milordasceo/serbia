@@ -52,7 +52,7 @@ export type Progress = {
 
 export type Proof = { note: string; model: string; reason: string };
 
-const MIN_NOTE = 12;
+export const MIN_NOTE = 12;
 
 export const APP_NAME = "Relocant";
 export const ROUTE_LABEL = "Россия → Сербия";
@@ -845,11 +845,23 @@ export type HomeFocus = {
   next: Quest | null;
 };
 
-/** One open step plus a distinct next. Never a feed. */
+/** Queue as it will look once `id` is closed. Same effect as a successful Готово, without the confirmation gate. */
+function progressIfPassed(progress: Progress, id: string): Progress {
+  const quests = { ...progress.quests, [id]: "done" as const };
+  const quest = QUESTS.find((item) => item.id === id);
+  if (quest?.boss === "grant") {
+    const file = bossQuest("file");
+    if (file) quests[file.id] = "done";
+  }
+  return withQuests(progress, quests);
+}
+
+/** One open step plus the step that becomes current right after this one is closed. Never a feed. */
 export function homeFocus(viewer: ViewerId, progress: Progress): HomeFocus {
-  const queue = pendingQueue(viewer, progress);
-  const current = queue[0] ?? null;
-  const next = queue[1] && current && queue[1].id !== current.id ? queue[1] : null;
+  const current = pendingQueue(viewer, progress)[0] ?? null;
+  if (!current) return { current: null, next: null };
+  const ahead = pendingQueue(viewer, progressIfPassed(progress, current.id));
+  const next = ahead.find((quest) => quest.id !== current.id) ?? null;
   return { current, next };
 }
 

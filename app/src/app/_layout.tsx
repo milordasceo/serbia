@@ -1,9 +1,8 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { fetchUpdateIfAny } from "@/lib/apply-update";
 import { MarathonProvider } from "@/lib/marathon-store";
@@ -21,7 +20,7 @@ export default function RootLayout(): JSX.Element {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
       <NewItemsProvider>
           <MarathonProvider>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
@@ -38,6 +37,6 @@ export default function RootLayout(): JSX.Element {
             <StatusBar style="dark" />
           </MarathonProvider>
       </NewItemsProvider>
-    </GestureHandlerRootView>
+    </View>
   );
 }

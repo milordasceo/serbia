@@ -1,0 +1,79 @@
+{
+ "runs": 5,
+ "all_ok": true,
+ "taps": [
+  10,
+  10,
+  10,
+  10,
+  10
+ ],
+ "keystrokes": [
+  16,
+  16,
+  16,
+  16,
+  16
+ ],
+ "field_focus_taps": [
+  2,
+  2,
+  2,
+  2,
+  2
+ ],
+ "scroll_gestures": [
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "scroll_px": [
+  153,
+  153,
+  153,
+  153,
+  153
+ ],
+ "total_ms": [
+  5049,
+  5050,
+  5125,
+  5059,
+  5076
+ ],
+ "median_total_ms": 5059,
+ "median_home_to_done_ms": 4175,
+ "after_close": [
+  {
+   "closed": "Дата вылета",
+   "new_title": "Срок заграна",
+   "new_title_on_screen": false,
+   "new_title_top_px": -286,
+   "confirmation_shown": false,
+   "preview_promised": "Срок заграна",
+   "preview_matched": true
+  },
+  {
+   "closed": "Срок заграна",
+   "new_title": "Папка оригиналов",
+   "new_title_on_screen": false,
+   "new_title_top_px": -310,
+   "confirmation_shown": false,
+   "preview_promised": "Лекарства и медкарты",
+   "preview_matched": false
+  }
+ ],
+ "landing": {
+  "day_input_top_px": 805,
+  "submit_bottom_px": 1015,
+  "input_on_screen": true,
+  "placeholders": [
+   "12",
+   "06",
+   "2026"
+  ]
+ },
+ "next_task_title": "Папка оригиналов"
+}

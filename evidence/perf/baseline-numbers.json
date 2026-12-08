@@ -1,0 +1,221 @@
+{
+ "standalone": {
+  "n": 9,
+  "success": 9,
+  "first_interactive": {
+   "median": 751.7,
+   "p90": 799.5,
+   "min": 733.7,
+   "max": 803.8,
+   "stdev": 24.0
+  },
+  "fcp": {
+   "median": 760,
+   "p90": 805.6,
+   "min": 740,
+   "max": 812,
+   "stdev": 23.9
+  },
+  "t_q2_screen": {
+   "median": 41.4,
+   "p90": 43.7,
+   "min": 40.1,
+   "max": 44.4,
+   "stdev": 1.4
+  },
+  "t_q3_screen": {
+   "median": 34.3,
+   "p90": 37.2,
+   "min": 31.6,
+   "max": 40.1,
+   "stdev": 2.7
+  },
+  "t_home_screen": {
+   "median": 115.3,
+   "p90": 128.7,
+   "min": 108.6,
+   "max": 140.4,
+   "stdev": 9.0
+  },
+  "t_close_depart": {
+   "median": 65.7,
+   "p90": 69.0,
+   "min": 60.9,
+   "max": 69.5,
+   "stdev": 2.8
+  },
+  "t_close_passport": {
+   "median": 60.0,
+   "p90": 63.9,
+   "min": 55.9,
+   "max": 64.9,
+   "stdev": 2.6
+  },
+  "task_total": {
+   "median": 2607.9,
+   "p90": 2678.6,
+   "min": 2554.4,
+   "max": 2689.5,
+   "stdev": 44.7
+  },
+  "pick_avg": {
+   "median": 31.7,
+   "p90": 32.7,
+   "min": 30.2,
+   "max": 32.9,
+   "stdev": 0.9
+  },
+  "key_median": {
+   "median": 8.6,
+   "p90": 9.4,
+   "min": 7.5,
+   "max": 9.5,
+   "stdev": 0.6
+  },
+  "key_max": {
+   "median": 18.9,
+   "p90": 20.4,
+   "min": 16.6,
+   "max": 21.3,
+   "stdev": 1.4
+  },
+  "inp": {
+   "median": 120,
+   "p90": 131.2,
+   "min": 112,
+   "max": 144,
+   "stdev": 9.1
+  },
+  "longest_task": {
+   "median": 313,
+   "p90": 331.2,
+   "min": 303,
+   "max": 332,
+   "stdev": 9.5
+  },
+  "longtasks_total": {
+   "median": 551,
+   "p90": 604.6,
+   "min": 545,
+   "max": 643,
+   "stdev": 31.1
+  },
+  "bundle_kb": {
+   "median": 544.2,
+   "p90": 544.2,
+   "min": 544.2,
+   "max": 544.2,
+   "stdev": 0.0
+  }
+ },
+ "pooled_from_all_ABAB_sessions": {
+  "n": 64,
+  "success": 64,
+  "first_interactive": {
+   "median": 793.6,
+   "p90": 851.5,
+   "min": 727.8,
+   "max": 997.7,
+   "stdev": 44.9
+  },
+  "fcp": {
+   "median": 800.0,
+   "p90": 856.0,
+   "min": 736,
+   "max": 1004,
+   "stdev": 44.6
+  },
+  "t_q2_screen": {
+   "median": 44.4,
+   "p90": 51.7,
+   "min": 37.0,
+   "max": 62.4,
+   "stdev": 5.2
+  },
+  "t_q3_screen": {
+   "median": 35.4,
+   "p90": 40.5,
+   "min": 30.5,
+   "max": 45.4,
+   "stdev": 3.3
+  },
+  "t_home_screen": {
+   "median": 119.2,
+   "p90": 137.6,
+   "min": 106.6,
+   "max": 145.5,
+   "stdev": 9.5
+  },
+  "t_close_depart": {
+   "median": 69.9,
+   "p90": 79.5,
+   "min": 60.9,
+   "max": 87.6,
+   "stdev": 5.6
+  },
+  "t_close_passport": {
+   "median": 63.6,
+   "p90": 71.5,
+   "min": 52.7,
+   "max": 84.9,
+   "stdev": 6.4
+  },
+  "task_total": {
+   "median": 2707.3,
+   "p90": 2818.3,
+   "min": 2554.4,
+   "max": 2965.3,
+   "stdev": 87.7
+  },
+  "pick_avg": {
+   "median": 32.0,
+   "p90": 33.4,
+   "min": 29.3,
+   "max": 35.0,
+   "stdev": 1.1
+  },
+  "key_median": {
+   "median": 9.4,
+   "p90": 10.8,
+   "min": 7.5,
+   "max": 13.1,
+   "stdev": 1.1
+  },
+  "key_max": {
+   "median": 19.1,
+   "p90": 23.2,
+   "min": 15.6,
+   "max": 30.5,
+   "stdev": 2.9
+  },
+  "inp": {
+   "median": 120.0,
+   "p90": 144.0,
+   "min": 112,
+   "max": 152,
+   "stdev": 10.6
+  },
+  "longest_task": {
+   "median": 325.5,
+   "p90": 350.4,
+   "min": 303,
+   "max": 412,
+   "stdev": 19.2
+  },
+  "longtasks_total": {
+   "median": 603.5,
+   "p90": 711.5,
+   "min": 539,
+   "max": 868,
+   "stdev": 73.4
+  },
+  "bundle_kb": {
+   "median": 544.2,
+   "p90": 544.2,
+   "min": 544.2,
+   "max": 544.2,
+   "stdev": 0.0
+  }
+ },
+ "conditions": "393x886@2.75, CPU 4x, cache off, fresh context, Playwright Chromium headless 1.64"
+}

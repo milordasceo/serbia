@@ -1,0 +1,66 @@
+{
+ "base": {
+  "runs": 6,
+  "ok": 6,
+  "median_total_ms": 5073.0,
+  "scroll_gestures": [
+   1
+  ],
+  "scroll_px": [
+   153
+  ],
+  "taps": [
+   10
+  ],
+  "keystrokes": [
+   16
+  ],
+  "new_title_on_screen": 0,
+  "confirmation_shown": 0,
+  "preview_matched": 6,
+  "closes": 12,
+  "landing": {
+   "day_input_top_px": 805,
+   "submit_bottom_px": 1015,
+   "input_on_screen": true,
+   "submit_on_screen": false,
+   "placeholders": [
+    "12",
+    "06",
+    "2026"
+   ]
+  }
+ },
+ "final": {
+  "runs": 6,
+  "ok": 6,
+  "median_total_ms": 4989.5,
+  "scroll_gestures": [
+   0
+  ],
+  "scroll_px": [
+   0
+  ],
+  "taps": [
+   10
+  ],
+  "keystrokes": [
+   16
+  ],
+  "new_title_on_screen": 12,
+  "confirmation_shown": 12,
+  "preview_matched": 12,
+  "closes": 12,
+  "landing": {
+   "day_input_top_px": 415,
+   "submit_bottom_px": 625,
+   "input_on_screen": true,
+   "submit_on_screen": true,
+   "placeholders": [
+    "ДД",
+    "ММ",
+    "ГГГГ"
+   ]
+  }
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "fix": "date-first",
+ "branch": "ux/fix-date-first",
+ "commit": "5f93e2cc30ece2abdd4976c54b850dd152ab1f9c",
+ "base": "3752cd99ca350bd6363cf8c457251b8ace0d3b7e",
+ "viewport": "393x886 @2.75 (1080x2436), isMobile, hasTouch, ru-RU, Chromium (Playwright 1.64), static web export",
+ "runs_each": 5,
+ "before": {
+  "runs": 5,
+  "all_ok": true,
+  "taps": [
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "keystrokes": [
+   16,
+   16,
+   16,
+   16,
+   16
+  ],
+  "field_focus_taps": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "scroll_gestures": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "scroll_px": [
+   153,
+   153,
+   153,
+   153,
+   153
+  ],
+  "total_ms": [
+   5049,
+   5050,
+   5125,
+   5059,
+   5076
+  ],
+  "median_total_ms": 5059,
+  "median_home_to_done_ms": 4175,
+  "after_close": [
+   {
+    "closed": "Дата вылета",
+    "new_title": "Срок заграна",
+    "new_title_on_screen": false,
+    "new_title_top_px": -286,
+    "confirmation_shown": false,
+    "preview_promised": "Срок заграна",
+    "preview_matched": true
+   },
+   {
+    "closed": "Срок заграна",
+    "new_title": "Папка оригиналов",
+    "new_title_on_screen": false,
+    "new_title_top_px": -310,
+    "confirmation_shown": false,
+    "preview_promised": "Лекарства и медкарты",
+    "preview_matched": false
+   }
+  ],
+  "landing": {
+   "day_input_top_px": 805,
+   "submit_bottom_px": 1015,
+   "input_on_screen": true,
+   "placeholders": [
+    "12",
+    "06",
+    "2026"
+   ]
+  },
+  "next_task_title": "Папка оригиналов"
+ },
+ "after": {
+  "runs": 5,
+  "all_ok": true,
+  "taps": [
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "keystrokes": [
+   16,
+   16,
+   16,
+   16,
+   16
+  ],
+  "field_focus_taps": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "scroll_gestures": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scroll_px": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "total_ms": [
+   5092,
+   5057,
+   5104,
+   5081,
+   5096
+  ],
+  "median_total_ms": 5092,
+  "median_home_to_done_ms": 4191,
+  "after_close": [
+   {
+    "closed": "Дата вылета",
+    "new_title": "Срок заграна",
+    "new_title_on_screen": true,
+    "new_title_top_px": 78,
+    "confirmation_shown": false,
+    "preview_promised": "Срок заграна",
+    "preview_matched": true
+   },
+   {
+    "closed": "Срок заграна",
+    "new_title": "Папка оригиналов",
+    "new_title_on_screen": true,
+    "new_title_top_px": 78,
+    "confirmation_shown": false,
+    "preview_promised": "Лекарства и медкарты",
+    "preview_matched": false
+   }
+  ],
+  "landing": {
+   "day_input_top_px": 415,
+   "submit_bottom_px": 625,
+   "input_on_screen": true,
+   "submit_on_screen": true,
+   "placeholders": [
+    "12",
+    "06",
+    "2026"
+   ]
+  },
+  "next_task_title": "Папка оригиналов"
+ },
+ "checks": "ℹ tests 12 ℹ pass 12 ℹ fail 0 ℹ tests 53 ℹ pass 53 ℹ fail 0 \ntsc_exit=0 errors=0"
+}

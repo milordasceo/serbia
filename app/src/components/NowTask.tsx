@@ -206,6 +206,7 @@ export function NowTask({
   const blocked = missingDeps(step, progress);
   const hint = factHint(step, progress);
   const script = isScriptStep(step);
+  const dateFirst = step.id === "family-depart-date" || step.id === "pack-passports";
   const keyOn = AI_KEY.trim().length > 0;
   const textOk = draft.trim().length >= MIN_NOTE;
   const photoOk = Boolean(shot);
@@ -297,6 +298,102 @@ export function NowTask({
     }
   }
 
+  const confirmCard =
+    own && depsOk && !passed ? (
+      <Card>
+        <Text variant="heading">Подтверди</Text>
+        {script ? (
+          <Text tone="muted">
+            {step.id === "basis"
+              ? "Выбери одно основание. Следующее дело откроется после этого."
+              : "Впиши дату. Следующее дело откроется, когда она сходится."}
+          </Text>
+        ) : (
+          <Text tone="muted">
+            Напиши, что получилось, или приложи фото документа. Следующее дело откроется после этого.
+          </Text>
+        )}
+
+        {step.id === "family-depart-date" ? (
+          <DateFact label="День вылета" stored={progress.departAt} onCommit={setDepart} />
+        ) : null}
+        {step.id === "pack-passports" ? (
+          <DateFact label="Загран действует до" stored={progress.passportUntil} onCommit={setPassportUntil} />
+        ) : null}
+        {hint ? <Text>{hint}</Text> : null}
+
+        {picker ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {BASIS_OPTIONS.map((item) => (
+              <Chip
+                key={item.id}
+                label={item.label}
+                active={progress.basis === item.id}
+                onPress={() => setBasis(item.id)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {script ? null : (
+          <View style={{ gap: space.sm }}>
+            <TextInput
+              accessibilityLabel="Свой ответ"
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              placeholder={brief.done || "Пара слов: что лежит на руках."}
+              placeholderTextColor={color.faint}
+              style={{
+                minHeight: 88,
+                textAlignVertical: "top",
+                color: color.text,
+                backgroundColor: color.bg,
+                borderRadius: radius.md,
+                padding: 12,
+                ...typeScale.body,
+              }}
+            />
+            <Pressable accessibilityRole="button" onPress={() => void attach()}>
+              {shot ? (
+                <Image
+                  source={{ uri: shot }}
+                  style={{ width: "100%", height: 180, borderRadius: radius.md }}
+                  accessibilityLabel="Приложить фото"
+                />
+              ) : (
+                <View
+                  style={{
+                    minHeight: 88,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: color.bg,
+                    borderRadius: radius.md,
+                    padding: 12,
+                  }}
+                >
+                  <Text variant="heading">Приложить фото</Text>
+                  <Text variant="caption" tone="faint">
+                    {keyOn
+                      ? "Снимок документа или результата. Его ещё раз посмотрят."
+                      : "Снимок документа или результата. Он останется на этом телефоне."}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
+        )}
+
+        {verdict ? <Text>{verdict}</Text> : null}
+
+        <Button
+          label={busy ? "Секунду" : "Я это сделал"}
+          disabled={busy || !canClose}
+          onPress={() => void finish()}
+        />
+      </Card>
+    ) : null;
+
   return (
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.sm }}>
@@ -308,6 +405,8 @@ export function NowTask({
       </View>
 
       {blocked[0] && !depsOk ? <Text tone="muted">Сначала: {blocked[0].title}</Text> : null}
+
+      {dateFirst ? confirmCard : null}
 
       {own && depsOk ? (
         <Card>
@@ -337,100 +436,7 @@ export function NowTask({
 
       {nextTitle ? <Text tone="muted">Дальше: {nextTitle}</Text> : null}
 
-      {own && depsOk && !passed ? (
-        <Card>
-          <Text variant="heading">Подтверди</Text>
-          {script ? (
-            <Text tone="muted">
-              {step.id === "basis"
-                ? "Выбери одно основание. Следующее дело откроется после этого."
-                : "Впиши дату. Следующее дело откроется, когда она сходится."}
-            </Text>
-          ) : (
-            <Text tone="muted">
-              Напиши, что получилось, или приложи фото документа. Следующее дело откроется после этого.
-            </Text>
-          )}
-
-          {step.id === "family-depart-date" ? (
-            <DateFact label="День вылета" stored={progress.departAt} onCommit={setDepart} />
-          ) : null}
-          {step.id === "pack-passports" ? (
-            <DateFact label="Загран действует до" stored={progress.passportUntil} onCommit={setPassportUntil} />
-          ) : null}
-          {hint ? <Text>{hint}</Text> : null}
-
-          {picker ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {BASIS_OPTIONS.map((item) => (
-                <Chip
-                  key={item.id}
-                  label={item.label}
-                  active={progress.basis === item.id}
-                  onPress={() => setBasis(item.id)}
-                />
-              ))}
-            </View>
-          ) : null}
-
-          {script ? null : (
-            <View style={{ gap: space.sm }}>
-              <TextInput
-                accessibilityLabel="Свой ответ"
-                value={draft}
-                onChangeText={setDraft}
-                multiline
-                placeholder={brief.done || "Пара слов: что лежит на руках."}
-                placeholderTextColor={color.faint}
-                style={{
-                  minHeight: 88,
-                  textAlignVertical: "top",
-                  color: color.text,
-                  backgroundColor: color.bg,
-                  borderRadius: radius.md,
-                  padding: 12,
-                  ...typeScale.body,
-                }}
-              />
-              <Pressable accessibilityRole="button" onPress={() => void attach()}>
-                {shot ? (
-                  <Image
-                    source={{ uri: shot }}
-                    style={{ width: "100%", height: 180, borderRadius: radius.md }}
-                    accessibilityLabel="Приложить фото"
-                  />
-                ) : (
-                  <View
-                    style={{
-                      minHeight: 88,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: color.bg,
-                      borderRadius: radius.md,
-                      padding: 12,
-                    }}
-                  >
-                    <Text variant="heading">Приложить фото</Text>
-                    <Text variant="caption" tone="faint">
-                      {keyOn
-                        ? "Снимок документа или результата. Его ещё раз посмотрят."
-                        : "Снимок документа или результата. Он останется на этом телефоне."}
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-            </View>
-          )}
-
-          {verdict ? <Text>{verdict}</Text> : null}
-
-          <Button
-            label={busy ? "Секунду" : "Я это сделал"}
-            disabled={busy || !canClose}
-            onPress={() => void finish()}
-          />
-        </Card>
-      ) : null}
+      {dateFirst ? null : confirmCard}
 
       {passed ? (
         <Text tone="muted">

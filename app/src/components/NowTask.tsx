@@ -163,9 +163,12 @@ const SEEN_NOTE = "На фото видно результат этого дел
 export function NowTask({
   step,
   nextTitle,
+  onClosed,
 }: {
   step: Quest;
   nextTitle: string | null;
+  /** Home already shows this step. Skip the route replace so its scroll and confirmation stay. */
+  onClosed?: (stepTitle: string, skipped: boolean) => void;
 }): JSX.Element {
   const router = useRouter();
   const { progress, setBasis, setDepart, setPassportUntil, closeWithProof, completeAndFlush, skipAndFlush } =
@@ -271,7 +274,10 @@ export function NowTask({
     } finally {
       setBusy(false);
     }
-    if (closed) router.replace("/");
+    if (closed) {
+      if (onClosed) onClosed(step.title, false);
+      else router.replace("/");
+    }
   }
 
   function askSkip() {
@@ -292,7 +298,8 @@ export function NowTask({
     setBusy(true);
     try {
       await skipAndFlush(step);
-      router.replace("/");
+      if (onClosed) onClosed(step.title, true);
+      else router.replace("/");
     } finally {
       setBusy(false);
     }

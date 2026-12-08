@@ -52,7 +52,7 @@ export type Progress = {
 
 export type Proof = { note: string; model: string; reason: string };
 
-const MIN_NOTE = 12;
+export const MIN_NOTE = 12;
 
 export const APP_NAME = "Relocant";
 export const ROUTE_LABEL = "Россия → Сербия";

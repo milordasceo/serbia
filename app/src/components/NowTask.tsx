@@ -95,7 +95,7 @@ function DateFact({
           keyboardType="number-pad"
           inputMode="numeric"
           maxLength={2}
-          placeholder="12"
+          placeholder="ДД"
           placeholderTextColor={color.faint}
           style={cell}
           onChangeText={(next) => {
@@ -112,7 +112,7 @@ function DateFact({
           keyboardType="number-pad"
           inputMode="numeric"
           maxLength={2}
-          placeholder="06"
+          placeholder="ММ"
           placeholderTextColor={color.faint}
           style={cell}
           onChangeText={(next) => {
@@ -129,7 +129,7 @@ function DateFact({
           keyboardType="number-pad"
           inputMode="numeric"
           maxLength={4}
-          placeholder="2026"
+          placeholder="ГГГГ"
           placeholderTextColor={color.faint}
           style={cell}
           onChangeText={(next) => {

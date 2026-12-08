@@ -652,6 +652,29 @@ test("homeFocus returns at most one current step plus a distinct next", () => {
   if (focus.next) assert.ok(matchesViewer(focus.next, "you"));
 });
 
+test("homeFocus next is the task that becomes current after this one is closed", () => {
+  let progress = prove(
+    openRoute(emptyProgress(), { place: "home", household: "child", city: "belgrade" }),
+  );
+  let sawPassports = false;
+  for (let guard = 0; guard < QUESTS.length + 2; guard++) {
+    const focus = homeFocus("you", progress);
+    if (!focus.current) {
+      assert.equal(focus.next, null);
+      assert.equal(sawPassports, true);
+      return;
+    }
+    if (focus.current.id === "pack-passports") sawPassports = true;
+    const ready = focus.current.id === "basis" ? setBasis(progress, "ip") : progress;
+    const closed = completeStep(ready, focus.current);
+    assert.equal(isStepPassed(closed, focus.current.id), true, focus.current.id);
+    const after = homeFocus("you", closed);
+    assert.equal(focus.next?.id ?? null, after.current?.id ?? null, focus.current.id);
+    progress = closed;
+  }
+  assert.fail("route did not finish");
+});
+
 test("completeStep on the current step changes what Home would show next", () => {
   const base = withFacts(emptyProgress());
   const before = homeFocus("you", base);
